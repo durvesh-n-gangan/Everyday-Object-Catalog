@@ -1,0 +1,109 @@
+# Everyday Object Catalog - Deep Learning Project
+
+This repository contains a deep learning workflow for an everyday-object catalog task with:
+- image-based classification,
+- attribute prediction,
+- and text-to-image retrieval.
+
+The project is organized around a cleaned dataset pipeline and a patched notebook workflow that was rebuilt after a code review.
+
+## Project overview
+
+The repository is designed for a multi-task image understanding problem:
+- classify everyday objects into canonical classes,
+- predict attributes such as color, material, condition, and size,
+- and support retrieval from text prompts to matching images.
+
+The current workflow is centered around:
+- `DL_patched.ipynb` for the main patched training/retrieval pipeline,
+- `demo.ipynb` for a lighter demo of inference and retrieval,
+- `clean_dataset.py` for preparing and cleaning the dataset.
+
+## Repository contents
+
+### Core notebooks
+- `DL.ipynb` - original notebook version (older workflow)
+- `DL_patched.ipynb` - patched end-to-end pipeline for training and evaluation
+- `demo.ipynb` - lightweight demo notebook for inference and retrieval
+
+### Data and preprocessing
+- `Dataset.xlsx` - original dataset spreadsheet
+- `clean_dataset.py` - cleans and standardizes the dataset, resolves label issues, creates the cleaned dataset outputs, and quarantines duplicate-content images
+- `attributes.yaml` - attribute schema used by the model heads
+- `class_mapping.csv` - mapping from raw labels to canonical class labels
+- `audit_report.md` - audit summary of the cleaned dataset and label decisions
+
+### Data assets
+- `images/` - image corpus used for training/inference
+- `duplicates_removed/` - quarantined duplicate-content images moved out of the active image set
+- `duplicates_removed.csv` - log of removed duplicate files
+
+### Model and result artifacts
+- `*.pth` files - root-level model checkpoints (older or local artifacts)
+- `results_colab/` - Colab-style result outputs and patched experiment artifacts
+
+### Documentation and notes
+- `REPORT_TODO.md` - internal TODO notes
+- `report_updated_sections.md` - report update notes
+- `notebook_code_review.md` - review notes for the notebook pipeline
+- `DL Milestone 1 Everyday Object Catalog.pdf`, `DL Milestone 2 Image modelling retrieval.pdf`, `DL Project report.docx` - project deliverables and reports
+
+## Data cleaning pipeline
+
+The cleaning pipeline is implemented in `clean_dataset.py`.
+
+It performs tasks such as:
+- loading the raw Excel dataset,
+- normalizing labels and class names,
+- resolving ambiguous labels,
+- deriving a cleaned dataset structure,
+- quarantining duplicate-content images,
+- and producing supporting files such as `class_mapping.csv`, `attributes.yaml`, and `audit_report.md`.
+
+## Requirements
+
+The notebooks and scripts rely on common Python ML libraries, including:
+- `pandas`
+- `numpy`
+- `torch`
+- `torchvision`
+- `timm`
+- `torchmetrics`
+- `transformers`
+- `openpyxl`
+- `matplotlib`
+- `Pillow`
+- `scikit-learn`
+
+## Quick start
+
+1. Install the required Python packages:
+   ```bash
+   pip install pandas numpy torch torchvision timm torchmetrics transformers openpyxl matplotlib pillow scikit-learn pyyaml
+   ```
+
+2. Ensure the dataset and images are available:
+   - `Dataset.xlsx`
+   - `images/`
+
+3. Run the data cleaning script:
+   ```bash
+   python clean_dataset.py
+   ```
+
+4. Open the notebook workflow:
+   - `DL_patched.ipynb` for the main patched pipeline
+   - `demo.ipynb` for a lightweight demo
+
+## Notes
+
+- Some notebooks assume a Colab-style environment and may reference `/content` paths.
+- The repository includes large image data and model checkpoints; these may be heavy to clone or sync.
+- The `.gitignore` file is used to exclude generated or non-source artifacts such as duplicated archives, old checkpoints, and local report notes.
+
+## Recommended workflow
+
+For the most up-to-date pipeline, use:
+- `DL_patched.ipynb` for training and experimentation,
+- `demo.ipynb` for quick inference and retrieval demonstration,
+- `clean_dataset.py` for dataset preparation.

@@ -1,0 +1,50 @@
+{
+ "mobilevit_s|D1model_on_Team16val": {
+  "accuracy": 0.9636363636363636,
+  "macro_f1": 0.8597551571235782
+ },
+ "mobilevit_s|D1model_on_poolval10cls": {
+  "accuracy": 0.8601553829078802,
+  "macro_f1": 0.8306461097859185
+ },
+ "mobilevit_s|D1model_on_otherteams10cls": {
+  "accuracy": 0.8457648546144121,
+  "macro_f1": 0.7547023032305636
+ },
+ "mobilevit_s|D2model_on_Team16val": {
+  "accuracy": 0.9545454545454546,
+  "macro_f1": 0.8479301702532194
+ },
+ "mobilevit_s|D2model_on_poolval": {
+  "accuracy": 0.8526142445450803,
+  "macro_f1": 0.7514014870688693
+ },
+ "mobilevit_s|D2model_on_otherteamsval": {
+  "accuracy": 0.8477792151789565,
+  "macro_f1": 0.7434082567816821
+ },
+ "deit_tiny_patch16_224|D1model_on_Team16val": {
+  "accuracy": 0.9545454545454546,
+  "macro_f1": 0.8437398301495665
+ },
+ "deit_tiny_patch16_224|D1model_on_poolval10cls": {
+  "accuracy": 0.8135405105438401,
+  "macro_f1": 0.7818948682779767
+ },
+ "deit_tiny_patch16_224|D1model_on_otherteams10cls": {
+  "accuracy": 0.7939317319848294,
+  "macro_f1": 0.7206687337390032
+ },
+ "deit_tiny_patch16_224|D2model_on_Team16val": {
+  "accuracy": 0.9363636363636364,
+  "macro_f1": 0.8431222404906616
+ },
+ "deit_tiny_patch16_224|D2model_on_poolval": {
+  "accuracy": 0.829971181556196,
+  "macro_f1": 0.7307419142212214
+ },
+ "deit_tiny_patch16_224|D2model_on_otherteamsval": {
+  "accuracy": 0.8249245364381199,
+  "macro_f1": 0.7226663954037974
+ }
+}

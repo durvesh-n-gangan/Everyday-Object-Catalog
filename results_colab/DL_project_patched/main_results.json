@@ -1,0 +1,10 @@
+{
+ "deit_tiny_patch16_224|classification|D2": {
+  "best_val_macro_f1": 0.7369875907897949,
+  "epochs_run": 11
+ },
+ "deit_tiny_patch16_224|attributes|D2": {
+  "best_val_macro_f1": 0.47362203150987625,
+  "epochs_run": 10
+ }
+}

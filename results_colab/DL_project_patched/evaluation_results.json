@@ -1,0 +1,64 @@
+{
+ "mobilevit_s|classification|D1": {
+  "accuracy": 0.9636363636363636,
+  "macro_f1": 0.8597551571235782,
+  "weighted_f1": 0.9658718474507947,
+  "superclass_accuracy": 0.9818181818181818
+ },
+ "mobilevit_s|attributes|D1": {
+  "color_acc": 0.5181818181818182,
+  "color_macro_f1": 0.4138944388944389,
+  "material_acc": 0.6728971962616822,
+  "material_macro_f1": 0.37039040559826897,
+  "condition_acc": 0.7727272727272727,
+  "condition_macro_f1": 0.7581567144490371
+ },
+ "deit_tiny_patch16_224|classification|D1": {
+  "accuracy": 0.9545454545454546,
+  "macro_f1": 0.8437398301495665,
+  "weighted_f1": 0.9554455010844464,
+  "superclass_accuracy": 0.9636363636363636
+ },
+ "deit_tiny_patch16_224|attributes|D1": {
+  "color_acc": 0.4727272727272727,
+  "color_macro_f1": 0.4259442938014367,
+  "material_acc": 0.7383177570093458,
+  "material_macro_f1": 0.478377567851252,
+  "condition_acc": 0.7818181818181819,
+  "condition_macro_f1": 0.76890756302521
+ },
+ "mobilevit_s|classification|D2": {
+  "accuracy": 0.8526142445450803,
+  "macro_f1": 0.7514014870688693,
+  "weighted_f1": 0.8433626019372349,
+  "superclass_accuracy": 0.8999588307945656,
+  "macro_f1_inpool": 0.7474890314625247
+ },
+ "mobilevit_s|attributes|D2": {
+  "color_acc": 0.6375719982277359,
+  "color_macro_f1": 0.511401734646649,
+  "material_acc": 0.7004464285714286,
+  "material_macro_f1": 0.44094662768724663,
+  "condition_acc": 0.654054054054054,
+  "condition_macro_f1": 0.30086743128362675,
+  "size_acc": 0.6275449101796408,
+  "size_macro_f1": 0.5698704552853615
+ },
+ "deit_tiny_patch16_224|classification|D2": {
+  "accuracy": 0.829971181556196,
+  "macro_f1": 0.7307419142212214,
+  "weighted_f1": 0.8244795524881021,
+  "superclass_accuracy": 0.8843145327295183,
+  "macro_f1_inpool": 0.7508207419269115
+ },
+ "deit_tiny_patch16_224|attributes|D2": {
+  "color_acc": 0.641116526362428,
+  "color_macro_f1": 0.47242872652110146,
+  "material_acc": 0.70625,
+  "material_macro_f1": 0.44353200970333345,
+  "condition_acc": 0.6780780780780781,
+  "condition_macro_f1": 0.4080164851292767,
+  "size_acc": 0.6347305389221557,
+  "size_macro_f1": 0.5705108612072279
+ }
+}

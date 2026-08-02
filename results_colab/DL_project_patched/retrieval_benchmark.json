@@ -1,0 +1,368 @@
+{
+ "queries": [
+  {
+   "text": "a photo of a black plastic mouse",
+   "class": "electronics_mouse",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 55
+  },
+  {
+   "text": "a photo of a white plastic phone charger",
+   "class": "electronics_phone_charger",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 46
+  },
+  {
+   "text": "a photo of a blue plastic pen",
+   "class": "stationery_pen",
+   "color": "blue",
+   "material": "plastic",
+   "n_relevant": 38
+  },
+  {
+   "text": "a photo of a black fabric backpack",
+   "class": "travel_backpack",
+   "color": "black",
+   "material": "fabric",
+   "n_relevant": 34
+  },
+  {
+   "text": "a photo of a white plastic toothbrush",
+   "class": "personal_care_toothbrush",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 32
+  },
+  {
+   "text": "a photo of a silver metal wrist watch",
+   "class": "clothing_wrist_watch",
+   "color": "silver",
+   "material": "metal",
+   "n_relevant": 29
+  },
+  {
+   "text": "a photo of a black rubber slippers",
+   "class": "footwear_slippers",
+   "color": "black",
+   "material": "rubber",
+   "n_relevant": 25
+  },
+  {
+   "text": "a photo of a black plastic keyboard",
+   "class": "electronics_keyboard",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 25
+  },
+  {
+   "text": "a photo of a blue plastic toothpaste",
+   "class": "personal_care_toothpaste",
+   "color": "blue",
+   "material": "plastic",
+   "n_relevant": 23
+  },
+  {
+   "text": "a photo of a blue plastic water bottle",
+   "class": "tableware_water_bottle",
+   "color": "blue",
+   "material": "plastic",
+   "n_relevant": 22
+  },
+  {
+   "text": "a photo of a black plastic calculator",
+   "class": "stationery_calculator",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 21
+  },
+  {
+   "text": "a photo of a black plastic pen",
+   "class": "stationery_pen",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 21
+  },
+  {
+   "text": "a photo of a black leather wallet",
+   "class": "clothing_wallet",
+   "color": "black",
+   "material": "leather",
+   "n_relevant": 21
+  },
+  {
+   "text": "a photo of a white paper notebook",
+   "class": "stationery_notebook",
+   "color": "white",
+   "material": "paper",
+   "n_relevant": 20
+  },
+  {
+   "text": "a photo of a brown leather wallet",
+   "class": "clothing_wallet",
+   "color": "brown",
+   "material": "leather",
+   "n_relevant": 19
+  },
+  {
+   "text": "a photo of a transparent plastic water bottle",
+   "class": "tableware_water_bottle",
+   "color": "transparent",
+   "material": "plastic",
+   "n_relevant": 19
+  },
+  {
+   "text": "a photo of a white plastic toothpaste",
+   "class": "personal_care_toothpaste",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 17
+  },
+  {
+   "text": "a photo of a black fabric sneakers",
+   "class": "footwear_sneakers",
+   "color": "black",
+   "material": "fabric",
+   "n_relevant": 17
+  },
+  {
+   "text": "a photo of a white plastic mouse",
+   "class": "electronics_mouse",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 16
+  },
+  {
+   "text": "a photo of a white plastic shampoo bottle",
+   "class": "personal_care_shampoo_bottle",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 16
+  },
+  {
+   "text": "a photo of a gray fabric backpack",
+   "class": "travel_backpack",
+   "color": "gray",
+   "material": "fabric",
+   "n_relevant": 15
+  },
+  {
+   "text": "a photo of a white plastic comb",
+   "class": "personal_care_comb",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 15
+  },
+  {
+   "text": "a photo of a transparent plastic plastic container",
+   "class": "food_storage_plastic_container",
+   "color": "transparent",
+   "material": "plastic",
+   "n_relevant": 15
+  },
+  {
+   "text": "a photo of a black plastic earphones",
+   "class": "electronics_earphones",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 14
+  },
+  {
+   "text": "a photo of a silver metal keyboard",
+   "class": "electronics_keyboard",
+   "color": "silver",
+   "material": "metal",
+   "n_relevant": 14
+  },
+  {
+   "text": "a photo of a white plastic earphones",
+   "class": "electronics_earphones",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 13
+  },
+  {
+   "text": "a photo of a multicolor fabric sneakers",
+   "class": "footwear_sneakers",
+   "color": "multicolor",
+   "material": "fabric",
+   "n_relevant": 13
+  },
+  {
+   "text": "a photo of a white ceramic cup",
+   "class": "tableware_cup",
+   "color": "white",
+   "material": "ceramic",
+   "n_relevant": 13
+  },
+  {
+   "text": "a photo of a green plastic shampoo bottle",
+   "class": "personal_care_shampoo_bottle",
+   "color": "green",
+   "material": "plastic",
+   "n_relevant": 13
+  },
+  {
+   "text": "a photo of a blue plastic toothbrush",
+   "class": "personal_care_toothbrush",
+   "color": "blue",
+   "material": "plastic",
+   "n_relevant": 12
+  },
+  {
+   "text": "a photo of a white ceramic mug",
+   "class": "tableware_mug",
+   "color": "white",
+   "material": "ceramic",
+   "n_relevant": 12
+  },
+  {
+   "text": "a photo of a orange paper notebook",
+   "class": "stationery_notebook",
+   "color": "orange",
+   "material": "paper",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a orange plastic screwdriver",
+   "class": "tools_screwdriver",
+   "color": "orange",
+   "material": "plastic",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a black metal electric kettle",
+   "class": "small_appliances_electric_kettle",
+   "color": "black",
+   "material": "metal",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a black fabric suitcase",
+   "class": "travel_suitcase",
+   "color": "black",
+   "material": "fabric",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a black plastic usb cable",
+   "class": "electronics_usb_cable",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a red plastic paintbrush",
+   "class": "arts_paintbrush",
+   "color": "red",
+   "material": "plastic",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a black plastic comb",
+   "class": "personal_care_comb",
+   "color": "black",
+   "material": "plastic",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a multicolor metal pill strip",
+   "class": "medical_pill_strip",
+   "color": "multicolor",
+   "material": "metal",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a multicolor plastic pill strip",
+   "class": "medical_pill_strip",
+   "color": "multicolor",
+   "material": "plastic",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a black leather wrist watch",
+   "class": "clothing_wrist_watch",
+   "color": "black",
+   "material": "leather",
+   "n_relevant": 10
+  },
+  {
+   "text": "a photo of a black metal mug",
+   "class": "tableware_mug",
+   "color": "black",
+   "material": "metal",
+   "n_relevant": 8
+  },
+  {
+   "text": "a photo of a blue rubber slippers",
+   "class": "footwear_slippers",
+   "color": "blue",
+   "material": "rubber",
+   "n_relevant": 7
+  },
+  {
+   "text": "a photo of a brown cloth cap",
+   "class": "clothing_cap",
+   "color": "brown",
+   "material": "cloth",
+   "n_relevant": 6
+  },
+  {
+   "text": "a photo of a blue fabric suitcase",
+   "class": "travel_suitcase",
+   "color": "blue",
+   "material": "fabric",
+   "n_relevant": 6
+  },
+  {
+   "text": "a photo of a black metal scissors",
+   "class": "stationery_scissors",
+   "color": "black",
+   "material": "metal",
+   "n_relevant": 6
+  },
+  {
+   "text": "a photo of a white plastic calculator",
+   "class": "stationery_calculator",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 6
+  },
+  {
+   "text": "a photo of a yellow metal deodorant spray",
+   "class": "personal_care_deodorant_spray",
+   "color": "yellow",
+   "material": "metal",
+   "n_relevant": 5
+  },
+  {
+   "text": "a photo of a white plastic lotion bottle",
+   "class": "personal_care_lotion_bottle",
+   "color": "white",
+   "material": "plastic",
+   "n_relevant": 5
+  },
+  {
+   "text": "a photo of a black metal deodorant spray",
+   "class": "personal_care_deodorant_spray",
+   "color": "black",
+   "material": "metal",
+   "n_relevant": 5
+  }
+ ],
+ "results": {
+  "CLIP zero-shot": {
+   "precision@5": 0.0,
+   "recall@10": 0.001176470588235294
+  },
+  "fine-tuned mobilevit_s": {
+   "precision@5": 0.7280000000000001,
+   "recall@10": 0.4843249547937995
+  },
+  "fine-tuned deit_tiny_patch16_224": {
+   "precision@5": 0.708,
+   "recall@10": 0.44706664846939737
+  }
+ }
+}

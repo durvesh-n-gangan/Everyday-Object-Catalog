@@ -1,0 +1,25 @@
+# macOS metadata
+.DS_Store
+
+# Local archive artifacts (duplicates of extracted content)
+images-20260711T210704Z-2-001.zip
+results.zip
+duplicates_removed/
+duplicates_removed.csv
+
+# Old root-level model checkpoints (unused)
+/*.pth
+
+# Old notebook version not used in current workflow
+DL.ipynb
+
+# Local review/reporting notes
+REPORT_TODO.md
+audit_report.md
+notebook_code_review.md
+report_updated_sections.md
+
+# Submission documents (optional to keep untracked in code repo)
+DL Milestone 1 Everyday Object Catalog.pdf
+DL Milestone 2 Image modelling retrieval.pdf
+DL Project report.docx

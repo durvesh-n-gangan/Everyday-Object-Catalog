@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      # The optional `ml` extra (torch, timm, transformers) is not installed here:
+      # nothing in CI trains or runs models, and torch on Linux pulls in ~15 CUDA packages.
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+
+      - name: Data checksums
+        run: uv run objsearch data verify
+
+      - name: Tests
+        run: uv run pytest -m "not network and not gpu" --cov --cov-report=term-missing
+
+      - name: Dependency audit (every locked package, including the ML group)
+        run: |
+          uv export --all-extras --format requirements-txt --no-emit-project --quiet \
+            -o "$RUNNER_TEMP/requirements.txt"
+          uv run pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"

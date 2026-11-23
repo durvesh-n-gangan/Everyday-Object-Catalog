@@ -1,0 +1,785 @@
+# Blueprint: Object Image Search Engine (Everyday Object Catalog)
+
+> **Status:** planning only. No implementation code, no branches, and no commits until the plan is confirmed (the `/ecc:plan` gate).
+> **Generated:** 18 Nov 2026, with the ECC `blueprint` skill, from the code in this repo. Reviewed by the `ecc:architect` and `ecc:planner` agents (see the review log at the end).
+> **Git mode:** git with remote `origin` → `github.com/durvesh-n-gangan/Everyday-Object-Catalog` on branch `main`. The GitHub CLI (`gh`) is **not installed**, so each step uses its own branch, with PRs opened by hand (or install `gh` to automate this).
+> **Legend:** 🟢 **Exists today** = in the repo now. 🔵 **Proposed** = smallest addition needed to make it production-ready.
+
+---
+
+## 0. Template inputs, filled from the codebase
+
+### Project description
+**Object Image Search Engine.** A computer-vision system for everyday objects (mugs, bottles, keyboards, toothbrushes, …) with three capabilities:
+
+1. **Classify** a photo into one of **118** object classes, e.g. `tableware_mug`.
+2. **Predict attributes** for the object: color, material, condition and size, with one softmax head per group.
+3. **Text-to-image search** over a photo pool, through two routes:
+   - a structured query scored by **P(class) × P(color) × P(material)** from the fine-tuned models;
+   - free text through **OpenAI CLIP ViT-B/16**, matched by cosine similarity.
+
+The data is a pooled course dataset: **19 teams** each collected photos of 10 classes (60 per class). That is 11,880 annotation rows, which become **11,848** after removing duplicates and **11,845** after the notebook drops 3 mislabeled photos. Cleaning maps **197 raw labels to 118 classes**.
+
+There are two training sets:
+- **D1:** Team16's own 600 photos, 10 classes.
+- **D2:** the full pool.
+
+Two ImageNet-pretrained models, **MobileViT-S** and **DeiT-Tiny** (plain, not distilled), are fully fine-tuned with one recipe. The best result is MobileViT-S on D2: 85.3% accuracy, macro-F1 0.751. The best search result is P@5 0.728 and R@10 0.484 over 50 queries. CLIP has **no valid score** yet.
+
+Core domain rule: the train/val split is **identity-disjoint**, meaning no object ID appears in both splits. Many object IDs were guessed from file names, though: 9,779 of 11,848 rows used the "blocks of 5" rule, which was checked by eye for teams 8, 13 and 15 only.
+
+### Tech stack (as used in the repo; nothing is pinned)
+
+| Layer | 🟢 Today | Source |
+|---|---|---|
+| Language | Python 3 (version not recorded; Colab runtime) | notebook metadata |
+| Deep learning | PyTorch, torchvision, `timm` (`mobilevit_s`, `deit_tiny_patch16_224`) | `DL_patched.ipynb` imports |
+| Vision-language | Hugging Face `transformers` (`openai/clip-vit-base-patch16`) | cells E1, demo cell 4 |
+| Metrics / stats | `torchmetrics`, `scikit-learn`, `scipy` (McNemar binomtest) | cells B4, C3, D1 |
+| Data | `pandas` + `openpyxl` (Excel), `numpy`, `Pillow`, `hashlib` (MD5) | `clean_dataset.py` |
+| Visualization | `matplotlib` | cells D2–D7 |
+| UI | Jupyter notebooks; optional **Gradio** app | `demo.ipynb` cell 6 |
+| Compute / storage | Google Colab GPU, optional Google Drive, local files | cells 1–4 |
+| Source control | git + GitHub | `origin` |
+| Dependency pinning | **none**; `%pip install` lines only | cell 1, README |
+
+| Layer | 🔵 Proposed addition | Why |
+|---|---|---|
+| Packaging | `pyproject.toml` + lockfile (`uv` or `pip-tools`) | Unpinned `transformers` caused the CLIP 0.0 result |
+| Quality | `pytest` (markers `data`, `network`, `gpu`), `pytest-cov`, `ruff`, `pip-audit` | No tests exist today |
+| Data contracts | `pandera` schema for the clean table | Catches schema drift before training |
+| Serving | **FastAPI + Uvicorn** (CPU) with the **Gradio UI mounted in the same app** | One process, one set of limits |
+| Weights | Pinned Hugging Face revision of CLIP (safetensors), stored with the artifacts | No downloads at serving time |
+| Search index | Pre-computed tensors on disk (`.pt`/`.npy`) | ≈ 7 MB for v1's 2,429-photo pool; no database needed |
+| Packaging/CI | Dockerfile (CPU) + GitHub Actions (CPU only) | Reproducible build and tests |
+
+**Not proposed:** a database server, an auth provider, or microservices. At this size (≈12k photos, one model per task) they add cost without benefit. The ERD below is the *logical* schema, stored as validated Parquet/CSV tables.
+
+---
+
+## Phase 1 — Research & context
+
+| Check | Result |
+|---|---|
+| `CLAUDE.md` | **Not present** in the repo. Conventions are taken from the code; S1 may add one. |
+| Entry points | `clean_dataset.py` (CLI script); `DL_patched.ipynb` (phases A–F, each gated by `RUN_*` flags); `demo.ipynb` |
+| Source of truth for numbers | `results_colab/DL_project_patched/*.json` (12 checkpoints, 12 histories, 5 result files) |
+| Notes-only numbers | McNemar p-values, object-level counts, calibration, CPU latency (`report_updated_sections.md`) |
+| Reproducibility | Seed 42. Each checkpoint stores `state_dict`, `config`, `history`, `best_epoch` and `best_val_macro_f1`; `config` includes `data_md5`. |
+| Data location | **Tracked in git:** `Dataset.xlsx`, all 11,848 photos in `images/` (96×96) and the 12 patched checkpoints (`.git` ≈ 279 MB). The two zips (61 MB images, 235 MB results) and the root `M2_*.pth` files are gitignored. Nothing checksums the data. |
+| Known defects that block production | (1) CLIP benchmark invalid (API drift, never re-run). (2) Object IDs partly guessed; Team16 mug leak confirmed. (3) No test split; val is both the selection and the reporting set. (4) Two macro-F1 conventions. (5) `clean_dataset.py` moves files at import. (6) `Dataset_clean.xlsx` missing from the repo. (7) Five raw labels get their class from file-number ranges inside code. (8) `class_mapping.csv` repeats 3 (raw, class) pairs because it is grouped by `needs_review`. (9) D1's val split has no sneaker photos (all 60 landed in train), so D1 is validated on 9 of 10 classes. |
+
+---
+
+## Phase 2 — Architecture diagrams
+
+### 2.1 C4 context — 🟢 today
+
+```mermaid
+C4Context
+    title System context: Object Image Search Engine (today)
+    Person(dev, "Team member", "Runs cleaning, training and analysis")
+    Person(user, "Demo user", "Uploads a photo or types a search")
+    System(oise, "Object Image Search Engine", "clean_dataset.py, DL_patched.ipynb, demo.ipynb, checkpoints")
+    System_Ext(teams, "Course teams (19)", "Submit photos and annotation rows")
+    System_Ext(colab, "Google Colab + Drive", "GPU runtime and checkpoint storage")
+    System_Ext(hubs, "Model hubs", "timm ImageNet weights, Hugging Face CLIP")
+    System_Ext(github, "GitHub", "Source repository")
+    Rel(teams, oise, "Dataset.xlsx + images zip")
+    Rel(dev, oise, "Runs notebooks and scripts")
+    Rel(user, oise, "Searches via demo or Gradio")
+    Rel(oise, colab, "Trains on GPU, saves checkpoints")
+    Rel(oise, hubs, "Downloads pretrained weights")
+    Rel(dev, github, "Pushes code")
+```
+
+### 2.2 C4 container — 🔵 proposed target (today's equivalents in the table)
+
+```mermaid
+C4Container
+    title Container view: target architecture (proposed)
+    Person(user, "Search user")
+    Person(dev, "ML developer")
+    System_Boundary(sys, "Object Image Search Engine") {
+        Container(cli, "Pipeline CLI", "Python package", "clean, evaluate, build-index, benchmark")
+        Container(nb, "Colab training notebook", "Jupyter on GPU", "Installs the package, runs objsearch train")
+        Container(api, "Inference API", "Python, FastAPI", "predict and search; bounded CPU executor")
+        Container(ui, "Demo UI", "Gradio mounted in the API app", "Calls the service layer in-process")
+        ContainerDb(data, "Dataset store", "images/ + Parquet, versioned", "v1 frozen 80/20, v2 with test split")
+        ContainerDb(art, "Artifact store", "files, mirrored to Drive", "Checkpoints, pinned CLIP, metrics, manifests")
+        ContainerDb(idx, "Search index", "tensors on disk", "Pool probabilities and CLIP vectors")
+    }
+    System_Ext(hubs, "timm / Hugging Face", "Pretrained weights, pinned revisions")
+    Rel(dev, cli, "Runs on CPU")
+    Rel(dev, nb, "Runs on Colab GPU")
+    Rel(cli, data, "Reads raw, writes clean")
+    Rel(nb, data, "Reads a dataset version")
+    Rel(nb, art, "Writes checkpoints and histories")
+    Rel(cli, art, "Writes metrics, pins CLIP snapshot")
+    Rel(cli, idx, "Builds")
+    Rel(cli, hubs, "Downloads pinned weights once")
+    Rel(user, ui, "Uses")
+    Rel(ui, api, "In-process service calls")
+    Rel(api, art, "Loads models at startup, offline")
+    Rel(api, idx, "Loads index at startup")
+```
+
+| Proposed container | 🟢 Today's equivalent |
+|---|---|
+| Pipeline CLI | `clean_dataset.py` + notebook phases D–F |
+| Colab training notebook | `DL_patched.ipynb` phases A–C |
+| Inference API | `demo.ipynb` cells 2–5 (functions inside a notebook) |
+| Demo UI | `demo.ipynb` cell 6 (Gradio, off by default) |
+| Dataset store | `Dataset.xlsx`, `images/`, `class_mapping.csv`, `attributes.yaml` |
+| Artifact store | `results_colab/DL_project_patched/` |
+| Search index | `demo_clip_pool_*.pt` cache (keyed by pool MD5), recomputed probabilities |
+
+### 2.3 Entity-relationship diagram — logical schema (🟢 stored as CSV/Excel today, 🔵 Parquet with a schema)
+
+Cardinalities come from the asserts in `clean_dataset.py`: an object belongs to exactly one class, one team and one split.
+
+Raw label ↔ class is **many-to-many**:
+- `class_mapping.csv` maps 197 raw labels to 118 classes.
+- 5 raw labels (`footwear`, `Earpods_headphones`, `footwear_shoes`, `clothing_shoes`, `personal_care_deodorant`) get their class **per photo**. Today that assignment is hard-coded in `clean_dataset.py`; 🔵 it moves to `IMAGE_CLASS_OVERRIDE`.
+
+The mapping key is (raw, class). Today's file repeats 3 pairs because it also groups by `needs_review`; 🔵 that column is dropped from the mapping.
+
+```mermaid
+erDiagram
+    TEAM ||--o{ OBJECT_INSTANCE : owns
+    DOMAIN ||--|{ OBJECT_CLASS : groups
+    OBJECT_CLASS ||--o{ OBJECT_INSTANCE : "is a"
+    OBJECT_INSTANCE ||--|{ IMAGE : "photographed in"
+    RAW_LABEL ||--|{ CLASS_MAPPING : "maps via"
+    OBJECT_CLASS ||--|{ CLASS_MAPPING : receives
+    RAW_LABEL ||--o{ IMAGE : "originally labeled"
+    IMAGE ||--o| IMAGE_CLASS_OVERRIDE : "resolved by"
+    OBJECT_CLASS ||--o{ IMAGE_CLASS_OVERRIDE : assigns
+    IMAGE ||--|{ IMAGE_ATTRIBUTE : "has one per group"
+    ATTRIBUTE_GROUP ||--|{ ATTRIBUTE_VALUE : defines
+    ATTRIBUTE_VALUE ||--o{ IMAGE_ATTRIBUTE : "assigned as"
+    IMAGE |o--o{ DUPLICATE_FILE : "kept copy of"
+    OBJECT_INSTANCE ||--|{ SPLIT_ASSIGNMENT : "assigned in"
+    DATASET_VERSION ||--|{ SPLIT_ASSIGNMENT : contains
+    DATASET_VERSION ||--o{ TRAINING_RUN : "trained on"
+    TRAINING_RUN ||--|{ EPOCH_METRIC : logs
+    TRAINING_RUN ||--o{ EVALUATION : "scored by"
+    DATASET_VERSION ||--o{ EVALUATION : "evaluated on"
+    OBJECT_CLASS ||--o{ RETRIEVAL_QUERY : targets
+
+    TEAM {
+        int team_number PK "1..25, 19 present"
+    }
+    DOMAIN {
+        string name PK "tableware, stationery, ..."
+    }
+    OBJECT_CLASS {
+        string class_label PK "e.g. tableware_mug"
+        string domain FK
+        bool off_pool "55 classes outside the shared pool"
+    }
+    OBJECT_INSTANCE {
+        string instance_id PK "Team16_tableware_mug_03"
+        int team_number FK
+        string class_label FK
+        string instance_id_source "original_grouped, pattern, block5, unique, override"
+        bool verified "human-checked grouping"
+    }
+    SPLIT_ASSIGNMENT {
+        string instance_id PK, FK
+        string version PK, FK
+        string split "train, val or test"
+    }
+    IMAGE {
+        string image_id PK "content MD5, public id"
+        string image_path UK "images/file.jpg, 96x96"
+        string instance_id FK
+        string raw_class_label FK
+        string caption "5-12 words target"
+        string caption_source "original or derived"
+        string original_image_id "per-photo id from the team"
+        string extra_attributes "off-schema keys"
+        bool needs_review
+        bool excluded "3 mislabeled photos"
+    }
+    RAW_LABEL {
+        string raw_class_label PK "197 spellings"
+    }
+    CLASS_MAPPING {
+        string raw_class_label PK, FK
+        string class_label PK, FK
+        string basis "name_normalization, visual_inspection, kept_off_pool"
+        int rows
+    }
+    IMAGE_CLASS_OVERRIDE {
+        string image_id PK, FK
+        string class_label FK
+        string basis "file-number range, visual check"
+    }
+    ATTRIBUTE_GROUP {
+        string name PK "color, material, condition, size"
+    }
+    ATTRIBUTE_VALUE {
+        string group_name PK, FK
+        string value PK "unknown allowed"
+    }
+    IMAGE_ATTRIBUTE {
+        string image_id PK, FK
+        string group_name PK, FK
+        string value FK
+    }
+    DUPLICATE_FILE {
+        string removed_file PK
+        string kept_image_id FK "may be unreferenced"
+        bool was_referenced
+    }
+    DATASET_VERSION {
+        string version PK "v1 frozen 80-20, v2 with test"
+        string data_md5 UK
+        int rows
+        int classes
+    }
+    TRAINING_RUN {
+        string run_name PK "model_task_dataset_seed"
+        string dataset_version FK
+        string model_name
+        string task "classification or attributes"
+        string dataset "D1 or D2"
+        int seed
+        int best_epoch
+        float best_val_macro_f1
+    }
+    EPOCH_METRIC {
+        string run_name PK, FK
+        int epoch PK
+        float train_loss
+        float val_loss
+        float lr
+        float val_macro_f1
+    }
+    EVALUATION {
+        string run_name PK, FK
+        string eval_version PK, FK
+        string eval_subset PK "D1 val, D2 test, other teams, ..."
+        string metric PK "accuracy, macro_f1, ..."
+        float value
+    }
+    RETRIEVAL_QUERY {
+        string text PK "a photo of a black plastic mouse"
+        string class_label FK
+        string color
+        string material
+        int n_relevant
+    }
+```
+
+### 2.4 Sequence diagram — happy path: text search (🔵 API; 🟢 logic from `demo.ipynb` cells 4–5)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant C as Client (mounted Gradio or HTTP)
+    participant API as Inference API
+    participant EX as Bounded CPU executor
+    participant SVC as SearchService
+    participant IDX as Search index (in memory)
+    participant CLIP as CLIP text tower (pinned)
+    U->>C: enters 'black plastic mouse'
+    C->>API: POST /v1/search with query OR fields, k=5
+    API->>API: auth, rate limit, schema check (exactly one of query or fields)
+    API->>EX: submit search job
+    alt queue full or timeout
+        EX-->>API: rejected
+        API-->>C: 503 unavailable
+    else accepted
+        EX->>SVC: search(request)
+        alt fields given (class_label, color, material)
+            SVC->>IDX: read P(class), P(color), P(material) for every pool photo
+            IDX-->>SVC: probability columns
+            SVC->>SVC: score = product, sort descending
+        else free text
+            SVC->>CLIP: tokenize, encode, project, L2-normalize
+            CLIP-->>SVC: 512-d unit vector
+            SVC->>IDX: dot product with cached image vectors
+            IDX-->>SVC: cosine scores
+        end
+        SVC-->>API: top-k image ids, scores, method
+        API-->>C: 200 SearchResponse
+        C-->>U: gallery of top-5 photos
+    end
+```
+
+**Single-photo prediction** (`POST /v1/predict`) follows the same path through the executor:
+1. The upload is validated.
+2. It is **downscaled to 96×96 first**, matching the training photos.
+3. It is then upscaled with the shared evaluation transform (224, bicubic, the model's own mean/std).
+4. It runs through the class model (softmax over 118) and the attribute model (softmax per group).
+
+### 2.5 State diagram — primary entity: an annotation row / image record (🟢 today, as cleaned for v1)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Submitted
+    Submitted --> Quarantined: MD5 matches a kept file
+    Submitted --> Unique: content is unique
+    Quarantined --> [*]
+    Unique --> LabelMapped: raw label to canonical class
+    LabelMapped --> FlaggedForReview: needs_review set
+    LabelMapped --> AttributesNormalized
+    FlaggedForReview --> AttributesNormalized
+    AttributesNormalized --> ObjectAssigned: original id, pattern, block of 5, or unique
+    ObjectAssigned --> Captioned: caption kept or derived
+    Captioned --> InTrain: its object drawn into train
+    Captioned --> InVal: its object drawn into val
+    InTrain --> Excluded: one of 3 mislabeled photos, dropped at load
+    InTrain --> Active
+    InVal --> Active
+    Excluded --> [*]
+    state Active {
+        [*] --> InD2
+        InD2 --> InD1: path is a Team16 photo
+    }
+```
+
+Dataset v2 (🔵) adds an `InTest` state after `Captioned`, and an `override` source for `ObjectAssigned`.
+
+🔵 Proposed lifecycle for the secondary entity, a **model artifact**. Models are **chosen on val only**. The test split is reported once per dataset version and never used to accept or reject a model, so it stays an honest estimate.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Training
+    Training --> Failed: crash or NaN loss
+    Training --> Candidate: early stopping on val macro-F1
+    Candidate --> Evaluated: val metrics written to JSON
+    Evaluated --> Rejected: val macro-F1 below the serving model
+    Evaluated --> Promoted: val better, manifest signed
+    Promoted --> Reported: test metrics written once
+    Reported --> Serving: API loads it at startup
+    Serving --> Retired: replaced by a newer promotion
+    Failed --> [*]
+    Rejected --> [*]
+    Retired --> [*]
+```
+
+---
+
+## Phase 3 — Target project structure (🔵 proposed)
+
+The layering separates pure domain logic, data access and I/O:
+- HTTP routes never contain ML logic, and the ML code never knows about HTTP.
+- **No module may have side effects at import.** This fixes the `os.rename` that `clean_dataset.py` runs at import time today.
+- `cli.py` only dispatches to each package's `commands` module, so steps after S1 never edit it.
+
+```text
+Everyday-Object-Catalog/
+├── pyproject.toml                  # pinned deps; ruff + pytest config; markers: data, network, gpu
+├── uv.lock                         # lockfile (exact versions incl. torch, timm, transformers)
+├── README.md                       # quick start; links to this plan
+├── CLAUDE.md                       # (optional, S1) agent conventions derived from this plan
+├── configs/
+│   ├── data.yaml                   # paths, seed=42, split ratios per dataset version, min_support=5
+│   ├── train/
+│   │   ├── mobilevit_s.yaml        # recipe: 224px, AdamW, lr 1e-4/1e-3, warmup 1, cosine, patience 3
+│   │   └── deit_tiny.yaml          # identical recipe, different backbone
+│   └── serve.yaml                  # model/index/CLIP versions, k_max, upload limit, executor size, threads
+├── data/                           # tracked in git, as today's Dataset.xlsx and images/ already are
+│   ├── MANIFEST.md5                # expected MD5 of Dataset.xlsx and every photo; checked in CI
+│   ├── raw/                        # Dataset.xlsx (moved from the repo root; read-only input)
+│   ├── images/                     # 96×96 photos (moved from the repo root)
+│   ├── quarantine/                 # duplicates (was duplicates_removed/)
+│   ├── reference/                  # tracked in git, hand-reviewed:
+│   │   ├── class_mapping.csv       #   raw label → class (key: raw, class)
+│   │   ├── image_class_overrides.csv  # per-photo class for the 5 split raw labels
+│   │   ├── instance_overrides.csv  #   object groupings fixed by review (reviewer, date)
+│   │   └── excluded_images.csv     #   the 3 mislabeled photos, with reasons
+│   └── processed/
+│       ├── v1/                     # frozen: today's 80/20 split (golden tests, old checkpoints)
+│       └── v2/                     # train/val/test after review; the benchmark pool is v2 test
+├── src/object_search/
+│   ├── domain/                     # pure types and rules, no I/O
+│   │   ├── records.py              # ImageRecord, ObjectInstance, ClassLabel, AttributeSchema
+│   │   └── invariants.py           # single home of "one class/team/split per object"
+│   ├── data/                       # cleaning steps, each a pure function on DataFrames
+│   │   ├── verify.py               # check files against data/MANIFEST.md5
+│   │   ├── ingest.py               # read raw sheet, validate columns, normalize paths (no traversal)
+│   │   ├── dedupe.py               # MD5 groups → quarantine *plan*; applying it is explicit
+│   │   ├── labels.py               # class_mapping.csv, then image_class_overrides.csv
+│   │   ├── attributes.py           # key/value normalization, unknown fallback
+│   │   ├── instances.py            # object-ID strategies, then instance_overrides.csv
+│   │   ├── split.py                # identity-disjoint split per dataset version
+│   │   ├── contracts.py            # pandera schema; calls domain/invariants (no duplicate rules)
+│   │   ├── dataset.py              # torch Dataset/loader over a dataset version (RAM cache)
+│   │   └── audit.py                # audit report + diff between versions
+│   ├── features/
+│   │   └── transforms.py           # train/eval transforms; predict path downsizes to 96 first
+│   ├── models/
+│   │   ├── factory.py              # classification model, MultiHeadAttributeModel
+│   │   └── checkpoint.py           # self-describing save/load, weights_only=True, SHA-256 check
+│   ├── training/
+│   │   ├── losses.py               # CE + label smoothing; masked multi-head attribute loss
+│   │   ├── loop.py                 # train/validate, warmup+cosine, AMP, early stopping, resume
+│   │   └── runner.py               # experiment matrix, seeds, histories, run manifest
+│   ├── evaluation/
+│   │   ├── metrics.py              # accuracy, macro-F1 (both conventions, one primary), domain acc
+│   │   ├── transfer.py             # D1 ↔ D2 matrix
+│   │   ├── objects.py              # object-level generalization
+│   │   ├── calibration.py          # temperature scaling, ECE
+│   │   ├── stats.py                # McNemar, seed mean ± std
+│   │   └── latency.py              # CPU benchmark → JSON (no more notes-only numbers)
+│   ├── retrieval/
+│   │   ├── clip_encoder.py         # explicit vision/text towers + projections, pinned revision
+│   │   ├── scorer.py               # P(class)×P(color)×P(material), pure on tensors
+│   │   ├── index.py                # build/load index; key = (checkpoint SHA-256, pool hash)
+│   │   └── benchmark.py            # query generation, P@5 / R@10
+│   ├── serving/
+│   │   ├── api.py                  # FastAPI app + routes only
+│   │   ├── schemas.py              # request/response models (pydantic)
+│   │   ├── service.py              # predict/search orchestration, no HTTP types
+│   │   ├── executor.py             # bounded worker pool, queue timeout → 503, fixed torch threads
+│   │   ├── middleware.py           # request id, auth, size limit, rate limit, error envelope
+│   │   ├── ui.py                   # Gradio Blocks mounted at /ui, calls service.py in-process
+│   │   └── deps.py                 # load models + index + CLIP once at startup, offline
+│   └── cli.py                      # objsearch data|clean|evaluate|build-index|benchmark|serve
+├── notebooks/
+│   ├── train_colab.ipynb           # thin: git clone, verify MD5, install lockfile, `objsearch train`, resume
+│   ├── demo.ipynb                  # thin client of the package
+│   └── legacy/                     # DL.ipynb, DL_patched.ipynb kept for history
+├── artifacts/                      # new checkpoints kept out of git (Drive or GitHub Releases + MD5); today's 12 stay where they are
+│   ├── checkpoints/                # M2_<model>_<task>_<dataset>[_seedN].pth
+│   ├── weights/                    # clip-vit-base-patch16@<revision> (safetensors)
+│   ├── metrics/                    # evaluation, transfer, seeds, objects, calibration, latency, retrieval
+│   ├── indexes/                    # pool probabilities + CLIP vectors + manifest
+│   └── manifests/                  # data version + MD5, git SHA, package/torch/CUDA versions per run
+├── tests/
+│   ├── fixtures/                   # shared tiny images + mini sheet (S1); each step adds its own subfolder
+│   ├── unit/                       # data/, models/, training/, evaluation/, retrieval/, serving/
+│   ├── integration/                # clean→split→train(1 step)→evaluate on fixtures; API with stub models
+│   └── golden/                     # @data: v1 counts (11,848 / 118 / 2,429) and split hash; runs in CI
+├── docker/
+│   └── Dockerfile.serve            # CPU image; checkpoints + pinned CLIP copied in; HF_HUB_OFFLINE=1
+└── .github/workflows/
+    └── ci.yml                      # ruff, MD5 manifest check, pytest -m "not network and not gpu", pip-audit
+```
+
+---
+
+## Phase 4 — Component and interface specifications
+
+### 4.1 API contracts (🔵 proposed REST, versioned `/v1`)
+
+| Method | Path | Request | Response (200) |
+|---|---|---|---|
+| `GET` | `/v1/health` | — | `{"status":"ok","models":{"classification":"<run_name>","attributes":"<run_name>"},"clip":"<revision>","index":"<hash>","dataset":"v2"}` |
+| `GET` | `/v1/classes` | — | `{"classes":[{"class_label":"tableware_mug","domain":"tableware","off_pool":false}]}` |
+| `GET` | `/v1/attributes` | — | `{"color":["black","blue",…],"material":[…],"condition":[…],"size":[…]}` |
+| `POST` | `/v1/predict` | `multipart/form-data`: `image` (JPEG/PNG ≤ 5 MB), `top_k` (1–5, default 3) | `{"class_label":"electronics_mouse","confidence":0.91,"top_k":[{"class_label":"…","confidence":…}],"attributes":{"color":{"value":"black","confidence":0.74},…},"models":{"classification":"<run>","attributes":"<run>"}}` |
+| `POST` | `/v1/search` | **Exactly one of** `{"query":"black plastic mouse"}` or `{"fields":{"class_label":"electronics_mouse","color":"black","material":"plastic"}}`, plus `"k"` (1–50, default 5). In `fields`, `class_label` is required; `color`/`material` are optional but must exist in `/v1/attributes`. | `{"method":"clip"\|"finetuned","results":[{"image_id":"<md5>","score":0.83,"class_label":"…"}],"index":"<hash>"}` |
+| `GET` | `/v1/images/{image_id}` | `image_id` = content MD5 from a result | image bytes from the serving pool; the id is a lookup key, never a path |
+
+**Error envelope** (every non-2xx): `{"error":{"code":"…","message":"…","request_id":"…","fields":{…}}}`
+
+| Code | HTTP | When |
+|---|---|---|
+| `invalid_request` | 422 | Schema errors: both or neither of `query`/`fields`, unknown `class_label`/color/material, `k` out of range. `fields` lists each error. |
+| `unauthorized` | 401 | Hosted mode with a missing or wrong API key |
+| `not_found` | 404 | Unknown `image_id` |
+| `too_large` | 413 | Upload over 5 MB or over the pixel limit |
+| `unsupported_media` | 415 | Not JPEG/PNG after sniffing |
+| `rate_limited` | 429 | Per-client token bucket exhausted |
+| `unavailable` | 503 | Executor queue full or timed out, or models not loaded yet |
+| `internal` | 500 | Anything else; details only in logs |
+
+### 4.2 Data layer
+- **Access pattern:** pandas over versioned **Parquet**, with no ORM or SQL server. A `pandera` contract checks columns, allowed values, file existence and the invariants from `domain/invariants.py`.
+- **Dataset versions:**
+  - **v1** freezes today's 80/20 split. It backs the golden tests and the 12 existing checkpoints.
+  - **v2** adds the reviewed object IDs and a test split.
+  - Every checkpoint and metric records its dataset version.
+- **Reference data in git:** the four CSVs in `data/reference/`, each small, reviewed by hand and diffable.
+- **Getting the data:** the photos and `Dataset.xlsx` are already in git, so `git clone` brings them to the Mac, CI and Colab alike. `data/MANIFEST.md5` makes any corruption or silent edit fail CI. Moving the binaries to Git LFS or Drive is optional, and worth it only if the repo grows past a few hundred MB.
+- **Serving reads:** one tensor file loaded at startup. For v1's pool that is 2,429 × (118 class + 59 attribute values) probabilities, plus 2,429 × 512 CLIP vectors, ≈ 7 MB. The CLIP weights load from `artifacts/weights/` with downloads disabled.
+- **Caching:**
+  - Index key = (checkpoint SHA-256, pool hash). This extends today's `demo_clip_pool_<model>_<pool md5>.pt` scheme.
+  - An in-process LRU cache for query-text embeddings.
+  - Training keeps the RAM cache of decoded 96 px photos (≈ 330 MB).
+- **Scale-out trigger (not now):** above ~1M photos, move vectors to FAISS and metadata to SQLite/Postgres.
+
+### 4.3 Security and middleware
+
+| Concern | 🟢 Today | 🔵 Proposed |
+|---|---|---|
+| Model loading | `torch.load(..., weights_only=True)` (safe) | Keep; verify the SHA-256 from the manifest before loading |
+| Third-party weights | CLIP downloaded at run time, unpinned | Pinned Hugging Face revision, safetensors only, copied into the image, `HF_HUB_OFFLINE=1` |
+| Authentication | None (local notebooks; Gradio `launch()` without `share`) | Local: none. Hosted: API key header, compared in constant time. The mounted Gradio UI sits behind the same auth. |
+| Authorization | None | Read-only API; no write endpoints |
+| Rate limiting | None | Per-client token bucket (e.g. 30 req/min). Gradio is in-process, so the limiter sees real client IPs, not one UI server. |
+| Capacity | Not applicable | Bounded executor (workers = cores, queue ≤ 32, 2 s queue timeout → 503); `torch.set_num_threads` fixed; no torch calls on the event loop |
+| Input validation | Spreadsheet paths joined to `images/` without a containment check | Pydantic schemas; `k ≤ 50`; query ≤ 200 chars; resolved paths must stay inside `data/images/` |
+| Uploads | Not applicable (no API) | Type sniffing, ≤ 5 MB, Pillow decompression-bomb limit, re-decode to RGB, downscale to 96; never stored |
+| Side effects | `clean_dataset.py` moves files at import | Dry-run by default; `--apply` to quarantine; no I/O at import |
+| Dependencies | Unpinned | Lockfile; `pip-audit` in CI; lockfile changes reviewed |
+| Logging | `print` | Structured logs with request id; never log image bytes or full query text |
+
+---
+
+## Phase 5 — Implementation and TDD roadmap (Blueprint steps)
+
+**Standard sequence for every step:** `/ecc:plan` → `/ecc:tdd-workflow` (write a failing test, then make it pass) → implement → `/ecc:python-review` → `/ecc:code-review` → `/ecc:verification-loop` → `/ecc:checkpoint`. Each step's **Adds** line lists only the extra commands it needs.
+
+Command mapping, because the template's names differ from what this ECC install provides:
+
+| Template command | Use instead | Why |
+|---|---|---|
+| `/tdd` | `/ecc:tdd-workflow` | Same job under its installed name |
+| `/verify` | `/ecc:verification-loop` | Same job under its installed name |
+| `/security-scan` | `/ecc:security-review` for app code | `/ecc:security-scan` audits agent, hook and MCP config, not application code |
+
+**Where each step runs:** **CPU** = this Mac (install the lockfile first; local Python has no torch today). **GPU** = Colab.
+
+**Test markers:**
+- `data` needs the real dataset; it is in git, so CI runs these.
+- `network` downloads weights.
+- `gpu` needs CUDA.
+- CI skips only `network` and `gpu`.
+
+**Invariants (checked after every step):**
+1. All tests pass.
+2. v1 cleaning reproduces the golden counts (11,848 rows, 118 classes, 2,429 val, and the same (raw, class) pairs as today's `class_mapping.csv`).
+3. No module does I/O at import.
+4. No object ID appears in two splits of the same dataset version.
+5. Every reported metric lands in a JSON file with its dataset version.
+6. The test split is never used for model selection.
+
+### Dependency graph
+
+```mermaid
+flowchart LR
+    S1[S1 Env, data manifest, CI] --> S2[S2 Cleaning package + v1 golden]
+    S1 --> S3[S3 Evaluation package]
+    S1 --> S4[S4 CLIP encoder fix + scorer]
+    S2 --> S5[S5 Review tooling + v2 split code]
+    S5 --> S6[S6 Human relabel review, v2 release]
+    S2 --> S7[S7 Model + training package]
+    S3 --> S7
+    S6 --> S8[S8 Retrain main runs, GPU]
+    S7 --> S8
+    S8 --> S9[S9 Seed study + full evaluation, GPU]
+    S8 --> S10[S10 Search index]
+    S4 --> S10
+    S10 --> S11[S11 Retrieval re-benchmark]
+    S10 --> S12[S12 Inference API + mounted UI]
+    S9 --> S13[S13 Docker, docs, report]
+    S11 --> S13
+    S12 --> S13
+```
+
+**Parallel groups** (no shared files, because S1 creates `cli.py`, the shared fixtures and `domain/records.py`):
+- **{S2, S3, S4}** after S1.
+- **{S5 → S6}** alongside **S7**.
+- **{S9, S10}** after S8.
+- **{S11, S12}** after S10.
+
+### Step checklist
+
+- [ ] **S1 — Environment, data bootstrap, CI** · CPU + one Colab check · default tier · depends on: none
+  - *Context brief:* nothing is pinned (the CLIP bug came from library drift) and no tests exist. The data and 12 checkpoints are tracked in git, but nothing checksums them.
+  - *Build:*
+    - `pyproject.toml` + lockfile; ruff and pytest config with markers.
+    - The package layout with empty modules; `cli.py` dispatching to per-package `commands`; `domain/records.py`; shared fixtures.
+    - `data/MANIFEST.md5` and `data/verify` (MD5 check).
+    - `ci.yml` (ruff, manifest check, pytest without `network`/`gpu`, pip-audit); `.gitignore`; optional `CLAUDE.md`.
+    - Merge this plan to `main` first.
+  - *TDD:* the package imports; `objsearch --help` runs; the MD5 check rejects a corrupted fixture file.
+  - *Adds:* `/ecc:security-review` (lockfile, manifest check).
+  - *Exit:*
+    - CI green.
+    - `uv sync` works on the Mac.
+    - On Colab, the lockfile installs, `import object_search, torch, timm, transformers` works, and torch/CUDA versions are written to a manifest.
+  - *Rollback:* delete the branch.
+  - *Status, 23 Nov 2026:* built on branch `s1-environment`, not yet committed.
+    - **Deviation:** S1 creates only the package folders, `cli.py`, `env.py`, `data/manifest.py` + `data/cli.py`, and `domain/records.py` (the 13 existing columns). Each leaf module in Phase 3 is created by the step that fills it.
+    - **Test helpers:** shared helpers live in `tests/helpers.py`; the `make_git_repo` fixture is in `tests/conftest.py`.
+    - **Python:** 3.12 is pinned for local work. Colab's version was never recorded, so `objsearch env` reports it.
+    - **Still open:** "CI green" needs a push, and the Colab check needs a Colab run (README cell).
+- [ ] **S2 — Cleaning package + v1 golden tests** · CPU · default · depends on: S1
+  - *Context brief:* `clean_dataset.py` holds the logic. A dry run on 18 Nov 2026 reproduced 11,848 rows, 118 classes and val 2,429. Five raw labels are resolved by file-number ranges (lines 197–227), and the mapping file repeats 3 pairs.
+  - *Build:*
+    - `data/ingest|dedupe|labels|attributes|instances|split|contracts|audit` and `objsearch clean --dry-run|--apply`.
+    - Move the hard-coded ranges into `image_class_overrides.csv`, and the 3 notebook exclusions into `excluded_images.csv`.
+    - Freeze the output as `processed/v1/`.
+  - *TDD:*
+    - Unit tests per step on fixtures: typo keys, a compound color, an MD5 duplicate, Team17 `_n_shot`, block-of-5, a per-photo override.
+    - `@data` golden test: today's counts and a hash of the v1 split column.
+  - *Adds:* `/ecc:security-review` (paths, file moves), `/ecc:test-coverage` (≥ 80% on `data/`).
+  - *Exit:* v1 output identical to today's, except that `class_mapping.csv` is deduplicated; no import-time side effects.
+  - *Rollback:* keep `clean_dataset.py` until S6 merges.
+- [ ] **S3 — Evaluation package** · CPU · default · depends on: S1
+  - *Context brief:* macro-F1 has two conventions (0.751 counts the class with no val photos as 0; 0.758 skips it). McNemar, object-level, calibration and latency numbers live only in notes.
+  - *Build:* `evaluation/*`, reporting both conventions with one marked primary; everything writes JSON with its dataset version.
+  - *TDD:*
+    - Hand-computed fixtures, including a zero-support class, known ECE bins and a known McNemar table.
+    - A property test: with one empty class out of n, the "skip" value × (n−1)/n equals the "count as 0" value (as 0.7578 × 117/118 = 0.7514 and 0.9553 × 9/10 = 0.8598 do in the saved results).
+  - *Adds:* `/ecc:test-coverage`.
+  - *Exit:* every metric function covered and JSON-producing.
+  - *Rollback:* trivial.
+- [ ] **S4 — CLIP encoder fix + scorer** · CPU · default · depends on: S1
+  - *Context brief:* the saved P@5 = 0.0 comes from `transformers` API drift. The fix (explicit towers + projections) was never run. The fine-tuned scorer exists only inside notebook cells.
+  - *Build:* `retrieval/clip_encoder` (pinned revision, safetensors, offline load from `artifacts/weights/`) and `retrieval/scorer` (pure tensor maths).
+  - *TDD:*
+    - Unmarked: a tiny randomly initialized CLIP config gives unit-length, shape-matched text and image vectors; the scorer ranks a synthetic matching row first.
+    - `@network`: a real-weights sanity check, where a mug photo ranks "a photo of a mug" above "a photo of a keyboard".
+  - *Exit:* pinned CLIP snapshot stored; unit tests green in CI.
+  - *Rollback:* trivial.
+- [ ] **S5 — Review tooling + v2 split code** · CPU · **strongest tier** · depends on: S2
+  - *Context brief:* 9,779 rows use the guessed blocks-of-5 rule; only teams 8, 13 and 15 (1,790 rows) were checked. Team16 mugs leak (photos 1, 21, 22 in train; 47, 48 in val).
+  - *Build:*
+    - Contact-sheet generator per team and class.
+    - The `instance_overrides.csv` schema (reviewer, date, note) and its loader.
+    - v2 split code: train/val/test ≈ 70/15/15, identity-disjoint, stratified by class.
+    - Audit diff v1 → v2.
+  - *TDD:*
+    - Overrides apply before splitting.
+    - No object ID in two v2 splits.
+    - Every class with ≥ 3 objects gets a test object.
+    - Every D1 (Team16) class has at least one val and one test object (v1 has no sneakers in val).
+    - Val and test are drawn only from objects marked `verified`.
+    - The v1 golden test stays green.
+  - *Exit:* running on a fixture team produces sheets, applies overrides and emits a v2 split.
+  - *Rollback:* tooling only; v1 untouched.
+- [ ] **S6 — Human relabel review, v2 release** · CPU + people · default · depends on: S5
+  - *Context brief:* the review is the slow part. Do **one PR per team**, with its contact sheets attached.
+  - *Build:* filled `instance_overrides.csv`; v2 published to `processed/v2/` with its MD5 in the manifest.
+  - *Gate before v2 is released:*
+    - 100% of Team16 objects verified.
+    - At least 80% of all block-of-5 rows verified.
+    - Every class with ≥ 3 objects has enough verified objects to fill its val and test share. The split code draws val and test only from verified objects, and unverified ones stay in train.
+    - The remaining unverified share reported in the audit.
+  - *TDD:* contract tests on the real overrides file (`@data`): no orphan photos, every override row signed.
+  - *Adds:* reviewer sign-off in each PR; `/ecc:code-review` on the overrides diff.
+  - *Exit:* gate met; audit diff committed.
+  - *Rollback:* the overrides file is additive; revert per team.
+- [ ] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
+  - *Context brief:* the logic is in notebook cells B1–B4 and C1. It needs S2's contract for the loader and S3's macro-F1 for model selection.
+  - *Build:* `data/dataset`, `features/transforms`, `models/factory|checkpoint`, `training/losses|loop|runner` (with resume), YAML configs, `notebooks/train_colab.ipynb`.
+  - *TDD:*
+    - The masked attribute loss ignores −100.
+    - A checkpoint round-trip rebuilds the same outputs.
+    - Warmup then cosine.
+    - Early stopping at best + patience.
+    - Resume continues from the saved epoch.
+    - All on CPU with `pretrained=False` tiny models; `@gpu` for AMP.
+  - *Adds:* `/ecc:test-coverage`.
+  - *Exit:*
+    - **Parity first:** the package loads the existing `M2_patched_mobilevit_s_classification_D2.pth` and, on the v1 val split, reproduces 85.3% accuracy and macro-F1 0.751 (±0.002; `@data`, CPU, a few minutes). This proves the packaged code matches the notebook before any GPU time is spent.
+    - A 1-epoch run on fixtures (CPU) and a 1-epoch run on v1 (Colab) each write a checkpoint, history and manifest.
+  - *Rollback:* the notebooks still work.
+- [ ] **S8 — Retrain the 8 main runs on v2** · **GPU (Colab)** · default · depends on: S6, S7
+  - *Build:* the 2 models × 2 tasks × D1/D2 on v2, resumable across Colab sessions, with checkpoints mirrored to Drive.
+  - *TDD:* none new; S7's tests cover the code. The run manifest must show v2's MD5 and the locked versions.
+  - *Adds:* `/ecc:verification-loop` on the manifest check only.
+  - *Exit:* 8 checkpoints + histories on Drive with manifests.
+  - *Rollback:* v1 checkpoints stay in the artifact store.
+- [ ] **S9 — Seed study + full evaluation** · **GPU (Colab)** · default · depends on: S8
+  - *Build:* seeds 43/44 for D2 classification; the full evaluation (val for selection, **test reported once**); transfer matrix, object-level, calibration, McNemar, CPU latency, all to JSON; an old-vs-new comparison table.
+  - *Exit:* no notes-only numbers remain.
+  - *Rollback:* none needed; additive.
+- [ ] **S10 — Search index** · CPU · default · depends on: S8, S4
+  - *Build:* `objsearch build-index` with CLIP vectors from the pinned snapshot and a manifest. It builds two indexes:
+    - **v1 val pool, from the existing v1 D2 checkpoints**, for S11's regression check;
+    - **v2 test pool, from the S8 checkpoints**, for the benchmark and for serving.
+  - *TDD:*
+    - Shapes and dtypes.
+    - The cache invalidates when the checkpoint or pool hash changes.
+    - A load time under 2 s on CPU.
+  - *Rollback:* rebuild from the previous manifest.
+- [ ] **S11 — Retrieval re-benchmark** · CPU · default · depends on: S10
+  - *Build:* `retrieval/benchmark`.
+  - *TDD:*
+    - `@data` regression: the old D2 MobileViT-S checkpoints on the v1 val pool reproduce P@5 0.728 and R@10 0.484 (±0.005).
+    - Then the new checkpoints and CLIP on the v2 test pool.
+  - *Exit:* a valid CLIP P@5 / R@10 and fine-tuned scores on v2 test, in JSON.
+  - *Rollback:* trivial.
+- [ ] **S12 — Inference API + mounted UI** · CPU · **strongest tier** · depends on: S10
+  - *Build:* `serving/*` per §4.1–4.3, with Gradio mounted at `/ui`.
+  - *TDD:*
+    - Contract tests for every endpoint and error code with stub models.
+    - Both, neither or one of `query`/`fields` → 422/200.
+    - Oversize, wrong type, decompression bomb.
+    - Path containment; 429; queue full → 503.
+    - The predict path downsizes to 96.
+    - One integration test with a tiny real checkpoint.
+  - *Adds:* `/ecc:security-review`.
+  - *Exit:* on this Mac's CPU, single worker, over 200 requests: p95 ≤ 50 ms for `/v1/search` with fields, ≤ 200 ms for text search, and ≤ 400 ms for `/v1/predict`. These are targets: the notes measured 55–106 ms per model per photo, and predict runs two models.
+  - *Rollback:* the demo notebook remains.
+- [ ] **S13 — Docker, docs, report** · CPU · default · depends on: S9, S11, S12
+  - *Build:* `Dockerfile.serve` (checkpoints + pinned CLIP inside, offline); README; the report and interview notes updated with the S9/S11 numbers.
+  - *TDD:* an end-to-end smoke test: the container starts, `/v1/health` returns 200, one search returns 5 results.
+  - *Adds:* `/ecc:save-session`.
+  - *Exit:* one command starts the service; CI green.
+  - *Rollback:* tag the previous release.
+
+### Session prompts (one step per session; each is self-contained)
+
+1. `Read plans/object-image-search-engine-blueprint.md and do step S1 only. Merge the plan to main first, use /ecc:tdd-workflow, and stop at S1's exit criteria.`
+2. `Read the blueprint and do step S2 only. The golden v1 counts are 11,848 rows, 118 classes and val 2,429; output must stay identical except the deduplicated class_mapping.csv.`
+3. `Read the blueprint and do step S3 only. Report both macro-F1 conventions; every metric writes JSON.`
+4. `Read the blueprint and do step S4 only. Pin the CLIP revision; unit tests must not download weights.`
+5. `Read the blueprint and do step S5 only. Tooling and v2 split code; do not edit any real overrides yet.`
+6. `Read the blueprint and do step S6 for team <N> only. Generate its contact sheets, record overrides with reviewer and date, and open one PR.`
+7. `Read the blueprint and do step S7 only. Finish with a 1-epoch Colab smoke run on v1.`
+8. `Read the blueprint and do step S8 only, on Colab. Resume from Drive if a session drops.`
+9. `Read the blueprint and do step S9 only, on Colab. Report test metrics once; select on val only.`
+10. `Read the blueprint and do step S10 only.`
+11. `Read the blueprint and do step S11 only. First reproduce P@5 0.728 on the v1 val pool.`
+12. `Read the blueprint and do step S12 only. Run /ecc:security-review before opening the PR.`
+13. `Read the blueprint and do step S13 only, and finish with /ecc:verification-loop and /ecc:save-session.`
+
+---
+
+## Persisting this blueprint
+
+1. Run **`/ecc:save-session`** now. It writes this session's state to `~/.claude/session-data/` **on this Mac**.
+2. Next time, start a session in this folder, run **`/ecc:resume-session`**, and paste the prompt for the step.
+3. Because session data stays on this Mac, Colab steps (S8, S9) rely on this file instead. Merge it to `main` in S1 so every machine has the same plan. Nothing has been committed yet.
+
+## Review log
+
+**Draft 1** was written from the code and the saved results. The architect and planner agents then reviewed it (read-only), each claim was checked against the repo, and all findings were applied in this version.
+
+**`ecc:architect`** (10 findings, none critical). Changes made:
+- Per-photo class overrides for the 5 split raw labels.
+- Pinned, offline CLIP weights.
+- Gradio mounted in-process, so auth and rate limits apply to it.
+- A bounded executor with 503 on overload.
+- Search body takes exactly one of query or fields; full error codes; consistent field names.
+- Promotion on val only, with test reported once.
+- Dataset v1 frozen and v2 versioned.
+- ER key fixes: the (raw, class) mapping key, the EVALUATION key, `image_id`, an optional duplicate link.
+- The predict path downsizes to 96.
+- The `CLASS` entity rename. This had also been caught by the render check: `CLASS` is reserved in Mermaid 11.
+- The Colab container link corrected.
+
+**`ecc:planner`** (10 findings). Changes made:
+- The CLIP fix (S4) and the re-benchmark on the new pool (S11) split into separate steps.
+- `scorer.py` placed in a step.
+- The 0.728 regression check recomputed from checkpoints.
+- An MD5 data manifest. A later check found the data is already tracked in git, so the planned Drive fetch was dropped and the golden tests run in CI.
+- A Colab parity check in S1.
+- Review tooling (S5) split from human relabeling (S6), with a verification gate.
+- CI moved into S1.
+- Shared files created once in S1; S7 now depends on S2 and S3.
+- A 1-epoch Colab smoke run; resumable retraining split from the seed study.
+- Consistent per-step commands.
+- Measurable S12 latency targets; one step per prompt; the plan merged to `main` before work starts.
+
+**Final check** (advisor pass). Changes made:
+- Data location corrected: it is in git.
+- S6's verification gate made non-circular: val and test come only from verified objects.
+- The D1 missing-sneaker defect recorded, with a test in S5.
+- S3's macro-F1 test made writable: it checks the relation between the two conventions.
+- An S7 parity exit added: reproduce 85.3% / 0.751 before any GPU time.
+- S10's v1 index built from the old checkpoints.
+- Per-version split assignment in the ERD.
+
+**Mermaid check:** all diagram blocks parse and render with Mermaid 11.16.1, from a local copy run in headless Chrome.

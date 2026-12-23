@@ -1,0 +1,12 @@
+# The notebook's recipe. deit_tiny.toml must stay identical apart from model_name, so that the
+# two models are compared fairly.
+model_name = "mobilevit_s"
+input_size = 224
+batch_size = 32
+max_epochs = 20
+patience = 3          # stop after this many epochs without a better macro-F1
+head_lr = 1e-3        # the new head learns faster than the pretrained backbone
+backbone_lr = 1e-4
+weight_decay = 0.01
+label_smoothing = 0.1 # classification only
+clip_norm = 1.0

@@ -146,6 +146,19 @@ Cleaning rules live in `data/reference/`. To review a team, fill its template's 
 CLIP weights are pinned and prepared once (about 600 MB) with
 `uv run python -c "from object_search.retrieval.clip_encoder import prepare_weights; prepare_weights()"`.
 
+### Training (step S7)
+
+```bash
+uv sync --extra ml
+uv run objsearch train --config configs/train/mobilevit_s.toml --task classification \
+  --dataset D2 --dataset-version v1        # D1 = Team16 only, D2 = all teams
+```
+
+Each run writes a checkpoint, a history and a manifest (data MD5, git commit, library versions) to
+`artifacts/checkpoints/`. Add `--resume` to continue an interrupted run. An existing run is never
+replaced unless you pass `--overwrite`. Full training needs a GPU: open
+[`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) in Colab.
+
 ### Checking a Colab runtime against the lockfile
 
 Run in a Colab cell. This replaces Colab's preinstalled torch with the locked version on purpose,

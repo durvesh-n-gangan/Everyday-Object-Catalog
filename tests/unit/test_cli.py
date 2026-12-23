@@ -38,7 +38,6 @@ def test_unknown_command_is_rejected() -> None:
 @pytest.mark.parametrize(
     ("command", "step"),
     [
-        ("train", "S7"),
         ("build-index", "S10"),
         ("benchmark", "S11"),
         ("serve", "S12"),

@@ -50,11 +50,15 @@ def clean_table_path(root: Path, version: str) -> Path:
 
 
 def load_table(root: Path, version: str) -> pd.DataFrame:
-    """A cleaned dataset version without the photos excluded as mislabeled."""
+    """A cleaned dataset version without the photos excluded as mislabeled.
+
+    An excluded photo comes back once its label is corrected, which clears `needs_review`.
+    """
     table = pd.read_csv(clean_table_path(root, version))
     check_image_paths(table["image_path"])
     excluded = pd.read_csv(root / EXCLUDED_IMAGES)["image_path"]
-    return table[~table["image_path"].isin(excluded)].reset_index(drop=True)
+    dropped = table["image_path"].isin(excluded) & table["needs_review"]
+    return table[~dropped].reset_index(drop=True)
 
 
 def select_dataset(table: pd.DataFrame, dataset: str) -> pd.DataFrame:

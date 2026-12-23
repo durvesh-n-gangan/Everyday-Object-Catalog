@@ -24,6 +24,7 @@ from object_search.data.pipeline import (
     V1_OUTPUT_DIR,
     CleanResult,
     clean_v1,
+    corrected_table,
     table_to_csv,
     write_outputs,
 )
@@ -108,13 +109,14 @@ def _release_v2(root: Path, result: CleanResult, output: Path | None, write: boo
         print("error: v2 must not be written into the frozen v1 folder", file=sys.stderr)
         return 2
     overrides = load_instance_overrides(root / REFERENCE_DIR / OVERRIDES_FILE)
-    status = review_status(result.table, overrides)
+    corrected = corrected_table(root, result.table)
+    status = review_status(corrected, overrides)
     if not status.gate_met:
         print("error: v2 cannot be released until the S6 review gate is met:", file=sys.stderr)
         for problem in status.problems:
             print(f"  - {problem}", file=sys.stderr)
         return 1
-    table, verified = apply_instance_overrides(result.table, overrides)
+    table, verified = apply_instance_overrides(corrected, overrides)
     table = table.assign(split=split_v2(table, verified))
     check_v2_table(table)
     change = describe_split_change(result.table, table)

@@ -57,6 +57,7 @@ def training_table(photos_per_object: int = 3) -> pd.DataFrame:
 def write_training_repo(root: Path) -> Path:
     """`training_table` as dataset version v1, with its photos and one excluded photo."""
     table = training_table()
+    table.loc[0, "needs_review"] = True  # cleaning flags every excluded photo
     photos = {}
     for path, label in zip(table["image_path"], table["class_label"], strict=True):
         buffer = io.BytesIO()

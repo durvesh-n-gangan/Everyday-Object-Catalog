@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from object_search.data.contracts import DataContractError
-from object_search.data.pipeline import REFERENCE_DIR, clean_v1
+from object_search.data.pipeline import REFERENCE_DIR, clean_v1, corrected_table
 from object_search.data.review import (
     import_review_template,
     load_instance_overrides,
@@ -39,7 +39,7 @@ def run(args: argparse.Namespace) -> int:
     try:
         if args.action == "import":
             return _import(args)
-        table = clean_v1(args.root).table
+        table = corrected_table(args.root, clean_v1(args.root).table)
         if args.action == "sheets":
             out_dir = (args.output or args.root / DEFAULT_SHEETS_DIR) / f"team{args.team}"
             written = write_review_sheets(table, args.root, args.team, out_dir, force=args.force)

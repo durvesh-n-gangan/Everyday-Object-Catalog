@@ -54,6 +54,15 @@ def test_load_table_drops_the_excluded_photos(tmp_path: Path) -> None:
     assert "images/Team2_kitchen_jug_1_0.png" not in set(table["image_path"])
 
 
+def test_load_table_keeps_an_excluded_photo_once_it_is_corrected(tmp_path: Path) -> None:
+    root = write_training_repo(tmp_path)
+    corrected = training_table()  # nothing is flagged for review any more
+    (root / "data/processed/v2").mkdir()
+    corrected.to_csv(root / "data/processed/v2/clean.csv", index=False)
+
+    assert len(load_table(root, "v2")) == len(corrected)
+
+
 def test_d1_is_the_team16_subset() -> None:
     table = training_table()
 

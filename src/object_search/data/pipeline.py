@@ -20,6 +20,7 @@ from object_search.data.attributes import (
 from object_search.data.audit import build_audit
 from object_search.data.captions import fill_captions
 from object_search.data.contracts import check_clean_table
+from object_search.data.corrections import CORRECTIONS_FILE, apply_corrections, load_corrections
 from object_search.data.dedupe import (
     QuarantineEntry,
     drop_removed_rows,
@@ -77,6 +78,11 @@ def clean_v1(root: Path) -> CleanResult:
     clean = table[list(COLUMNS)].sort_values(["class_label", "image_path"]).reset_index(drop=True)
     check_clean_table(clean, V1_SPLITS)
     return CleanResult(clean, len(raw), dropped, plan, single_object_classes)
+
+
+def corrected_table(root: Path, v1: pd.DataFrame) -> pd.DataFrame:
+    """The table v2 and its review start from: v1 with the label corrections applied."""
+    return apply_corrections(v1, load_corrections(root / REFERENCE_DIR / CORRECTIONS_FILE))
 
 
 def table_to_csv(table: pd.DataFrame) -> str:

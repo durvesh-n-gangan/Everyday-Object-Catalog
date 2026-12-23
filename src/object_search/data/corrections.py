@@ -2,7 +2,8 @@
 
 v1 is frozen because the saved models and reported results rest on it, so photos found to be
 mislabeled are corrected here and not in the tables v1 is built from. Listing a photo settles
-its class: it is no longer flagged for review, and training stops excluding it.
+its class: it is no longer flagged for review, and training stops excluding it. A photo that
+fits no class is listed with `leave_out` as its class, and v2 does not contain it.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from object_search.data.contracts import DataContractError, team_numbers
 
 CORRECTIONS_FILE = "v2_corrections.csv"
 CORRECTION_COLUMNS = ("image_path", "class_label", "note")
+LEAVE_OUT = "leave_out"  # in place of a class: the photo fits none
 
 
 def load_corrections(path: Path) -> pd.DataFrame:
@@ -32,7 +34,7 @@ def load_corrections(path: Path) -> pd.DataFrame:
 
 
 def apply_corrections(table: pd.DataFrame, corrections: pd.DataFrame) -> pd.DataFrame:
-    """Give each listed photo its corrected class.
+    """Give each listed photo its corrected class, or drop it if it is to be left out.
 
     A photo that changes class becomes an object of its own, because its old group belongs to
     the old class. Its caption named the old class too, so it is rebuilt from the attributes.
@@ -40,15 +42,15 @@ def apply_corrections(table: pd.DataFrame, corrections: pd.DataFrame) -> pd.Data
     unknown = sorted(set(corrections["image_path"]) - set(table["image_path"]))
     if unknown:
         raise DataContractError(f"corrections name photos not in the table: {unknown[:3]}")
-    new_classes = sorted(set(corrections["class_label"]) - set(table["class_label"]))
+    left_out = corrections["class_label"] == LEAVE_OUT
+    relabeled = corrections[~left_out]
+    new_classes = sorted(set(relabeled["class_label"]) - set(table["class_label"]))
     if new_classes:
         raise DataContractError(f"corrections name classes not in the table: {new_classes[:3]}")
 
     out = table.set_index("image_path")
     teams = team_numbers(pd.Series(out.index, index=out.index))
-    for path, class_label in zip(
-        corrections["image_path"], corrections["class_label"], strict=True
-    ):
+    for path, class_label in zip(relabeled["image_path"], relabeled["class_label"], strict=True):
         out.loc[path, "needs_review"] = False
         if out.loc[path, "class_label"] == class_label:
             continue
@@ -58,7 +60,8 @@ def apply_corrections(table: pd.DataFrame, corrections: pd.DataFrame) -> pd.Data
         out.loc[path, "caption"] = synthesize_caption(out.loc[path, "attributes"], class_label)
         out.loc[path, "caption_source"] = "derived"
     return (
-        out.reset_index()[list(table.columns)]
+        out.drop(index=corrections["image_path"][left_out])
+        .reset_index()[list(table.columns)]
         .sort_values(["class_label", "image_path"])
         .reset_index(drop=True)
     )

@@ -131,14 +131,15 @@ def _release_v2(root: Path, result: CleanResult, output: Path | None, write: boo
 
 def describe_split_change(v1: pd.DataFrame, v2: pd.DataFrame) -> str:
     before = v1.set_index("image_path")["split"]
-    after = v2.set_index("image_path")["split"].reindex(before.index)
-    moved = int((before != after).sum())
+    after = v2.set_index("image_path")["split"]
+    moved = int((before.loc[after.index] != after).sum())
     verified = v2.loc[v2["instance_id_source"] == "override", "instance_id"].nunique()
     return (
         "# Split change, v1 -> v2\n\n"
         f"- v1: {before.value_counts().to_dict()}\n"
         f"- v2: {after.value_counts().to_dict()}\n"
-        f"- photos whose split changed: {moved} of {len(before)}\n"
+        f"- photos whose split changed: {moved} of {len(after)}\n"
+        f"- photos left out: {len(before) - len(after)}\n"
         f"- verified objects: {verified}\n"
     )
 

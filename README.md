@@ -140,7 +140,8 @@ uv run objsearch clean --version v2 --write   # refuses until the review gate is
 ```
 
 Cleaning rules live in `data/reference/`. Wrong labels are corrected in `v2_corrections.csv`, which
-applies from version 2 on, because v1 is frozen. To review a team, fill its template's `object`,
+applies from version 2 on, because v1 is frozen. Give a photo that fits no class `leave_out` as its
+class, and version 2 drops it. To review a team, fill its template's `object`,
 `reviewer` and `reviewed_on` columns (one short lowercase name per physical object, e.g.
 `blue-diamond`; leave unreviewed rows blank), then run
 `uv run objsearch review import --team 16` to merge it into `data/reference/instance_overrides.csv`.

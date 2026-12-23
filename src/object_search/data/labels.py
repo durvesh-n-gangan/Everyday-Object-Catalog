@@ -3,7 +3,8 @@
 `data/reference/class_mapping.csv` gives one class per raw label. A few raw labels were found
 to mix objects, so `image_class_overrides.csv` gives their class photo by photo.
 `excluded_images.csv` lists photos whose content contradicts their label: v1 keeps them,
-flagged for review, and training drops them when it loads the data.
+flagged for review, and training drops them when it loads the data. From v2 on, photos listed in
+`v2_corrections.csv` get their right class and are used (see `corrections.py`).
 """
 
 from __future__ import annotations

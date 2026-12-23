@@ -139,7 +139,8 @@ uv run objsearch review status             # progress against the review gate
 uv run objsearch clean --version v2 --write   # refuses until the review gate is met
 ```
 
-Cleaning rules live in `data/reference/`. To review a team, fill its template's `object`,
+Cleaning rules live in `data/reference/`. Wrong labels are corrected in `v2_corrections.csv`, which
+applies from version 2 on, because v1 is frozen. To review a team, fill its template's `object`,
 `reviewer` and `reviewed_on` columns (one short lowercase name per physical object, e.g.
 `blue-diamond`; leave unreviewed rows blank), then run
 `uv run objsearch review import --team 16` to merge it into `data/reference/instance_overrides.csv`.
@@ -156,8 +157,11 @@ uv run objsearch train --config configs/train/mobilevit_s.toml --task classifica
 
 Each run writes a checkpoint, a history and a manifest (data MD5, git commit, library versions) to
 `artifacts/checkpoints/`. Add `--resume` to continue an interrupted run. An existing run is never
-replaced unless you pass `--overwrite`. Full training needs a GPU: open
-[`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) in Colab.
+replaced unless you pass `--overwrite`. Full training needs a GPU. Use either notebook:
+
+- [`notebooks/train_kaggle.ipynb`](notebooks/train_kaggle.ipynb) on Kaggle, which can run in the
+  background. Choose **GPU T4 x2**; the locked PyTorch version does not support the P100.
+- [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) on Colab, which saves to Google Drive.
 
 ### Checking a Colab runtime against the lockfile
 

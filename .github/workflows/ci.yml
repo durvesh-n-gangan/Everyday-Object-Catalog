@@ -35,4 +35,8 @@ jobs:
         run: |
           uv export --all-extras --format requirements-txt --no-emit-project --quiet \
             -o "$RUNNER_TEMP/requirements.txt"
-          uv run pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+          # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): Pillow's ImageMath can crash on integer
+          # divide/modulo by -1. No fixed release exists as of 2026-12-23, and this project
+          # never uses ImageMath. Remove the exception once Pillow ships a fix.
+          uv run pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt" \
+            --ignore-vuln CVE-2026-137940

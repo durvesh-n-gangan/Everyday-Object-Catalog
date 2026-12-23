@@ -9,9 +9,11 @@ import pytest
 
 from helpers import write_mini_dataset
 from object_search.cli import main
+from object_search.data.clean_cli import describe_split_change
 from object_search.data.contracts import DataContractError, check_clean_table
 from object_search.data.corrections import (
     CORRECTION_COLUMNS,
+    LEAVE_OUT,
     apply_corrections,
     load_corrections,
 )
@@ -68,6 +70,25 @@ def test_confirming_a_label_only_clears_the_review_flag() -> None:
     )
 
 
+def test_a_photo_can_be_left_out() -> None:
+    table = training_table()
+
+    out = apply_corrections(table, corrections((PHOTO, LEAVE_OUT)))
+
+    kept = table[table["image_path"] != PHOTO].set_index("image_path").sort_index()
+    pd.testing.assert_frame_equal(out.set_index("image_path").sort_index(), kept)
+    assert PHOTO in set(table["image_path"])  # the input is untouched
+
+
+def test_the_split_change_counts_left_out_photos_separately() -> None:
+    table = training_table()
+
+    change = describe_split_change(table, apply_corrections(table, corrections((PHOTO, LEAVE_OUT))))
+
+    assert f"photos whose split changed: 0 of {len(table) - 1}\n" in change
+    assert "photos left out: 1\n" in change
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -107,10 +128,16 @@ def test_real_corrections_settle_all_excluded_photos(repo_root: Path) -> None:
         "images/team3_comb_020.jpg": "personal_care_comb",
     }
     check_clean_table(v2, ("train", "val"))
-    assert len(v2) == len(v1)
-    before = v1.set_index("image_path").sort_index()
+    bowls = {f"images/Team16_plate{n}.jpg" for n in (51, 52, 56)}
+    assert set(v1["image_path"]) - set(v2["image_path"]) == bowls
+    assert set(v2["image_path"]) <= set(v1["image_path"])
+    before = v1[~v1["image_path"].isin(bowls)].set_index("image_path").sort_index()
     changed = before["class_label"] != v2.set_index("image_path").sort_index()["class_label"]
-    assert list(changed[changed].index) == ["images/team14_slippers (61).jpg"]
+    sneakers = {f"images/team8_shoes_{n:03d}.jpg" for n in range(46, 56)}
+    assert set(changed[changed].index) == {"images/team14_slippers (61).jpg", *sneakers}
+    assert set(v2.set_index("image_path").loc[sorted(sneakers), "class_label"]) == {
+        "footwear_sneakers"
+    }
 
 
 def test_a_correction_reaches_v2_and_its_review_but_not_v1(tmp_path: Path) -> None:

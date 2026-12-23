@@ -584,7 +584,7 @@ flowchart LR
 
 ### Step checklist
 
-- [ ] **S1 — Environment, data bootstrap, CI** · CPU + one Colab check · default tier · depends on: none
+- [x] **S1 — Environment, data bootstrap, CI** · CPU + one Colab check · default tier · depends on: none
   - *Context brief:* nothing is pinned (the CLIP bug came from library drift) and no tests exist. The data and 12 checkpoints are tracked in git, but nothing checksums them.
   - *Build:*
     - `pyproject.toml` + lockfile; ruff and pytest config with markers.
@@ -604,7 +604,7 @@ flowchart LR
     - **Test helpers:** shared helpers live in `tests/helpers.py`; the `make_git_repo` fixture is in `tests/conftest.py`.
     - **Python:** 3.12 is pinned for local work. Colab's version was never recorded, so `objsearch env` reports it.
     - **CI:** green on GitHub for commit `8ad6ab1` (Actions run 45206683010).
-    - **Still open:** the GPU-runtime check needs one Colab or Kaggle run (`notebooks/train_colab.ipynb` and `notebooks/train_kaggle.ipynb` both cover it).
+    - **GPU-runtime check:** done on Kaggle instead of Colab, 23 Dec 2026. The lockfile installed, all 11,849 data files matched, and `objsearch env` reported Python 3.12.3, torch 2.15.0+cu132, CUDA 13.2 and a Tesla T4.
 - [ ] **S2 — Cleaning package + v1 golden tests** · CPU · default · depends on: S1
   - *Context brief:* `clean_dataset.py` holds the logic. A dry run on 18 Nov 2026 reproduced 11,848 rows, 118 classes and val 2,429. Five raw labels are resolved by file-number ranges (lines 197–227), and the mapping file repeats 3 pairs.
   - *Build:*
@@ -709,11 +709,13 @@ flowchart LR
     - **Label corrections (23 Dec 2026):** the 3 excluded photos were compared with their neighbors and are settled for v2 in `data/reference/v2_corrections.csv`. v1 is unchanged and still leaves them out.
       - `team14_slippers (61)` is a flip-flop, so it becomes `footwear_flip_flops`.
       - `Team15_bottle_42` (the same shaker as 41 and 43–45) and `team3_comb_020` (the same hairbrush as 16–19) keep their labels, as their neighbors do. `personal_care_comb` covers hairbrushes.
-      - Wrong labels found during the review go in the same file.
-    - **Not done:** no overrides were recorded, nothing is marked verified, and no v2 was released.
-    - **Gate:** `objsearch review status` reports 0% of Team16 photos and 0% of block-of-5 rows reviewed, with 114 classes short of verified objects.
+      - Wrong labels found during the review go in the same file. A photo that fits no class gets `leave_out` as its class, and v2 drops it: so far `Team16_plate51`, `52` and `56`, which show bowls.
+      - `team8_shoes_046` to `055` become `footwear_sneakers` (24 Dec 2026): they show the same shoes as Team 8's sneakers, and one shoe under two classes could land on both sides of the split. `footwear_shoes` keeps only Team 12's three formal shoes.
+    - **Team16 done (23 Dec 2026):** 597 photos in 183 groups are recorded in `instance_overrides.csv`. AI agents suggested the groups, a second one checked them, and Durvesh confirmed them. Near-identical designs share a group, so that they cannot land on both sides of the split.
+    - **Not done:** the other 18 teams have AI-suggested groups but no human review, and no v2 was released.
+    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 6.1% of block-of-5 rows reviewed, with 103 classes short of verified objects.
     - **Unchanged:** every reported number (85.3%, 0.751, …) still rests on v1.
-- [ ] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
+- [x] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
   - *Context brief:* the logic is in notebook cells B1–B4 and C1. It needs S2's contract for the loader and S3's macro-F1 for model selection.
   - *Build:* `data/dataset`, `features/transforms`, `models/factory|checkpoint`, `training/losses|loop|runner` (with resume), YAML configs, `notebooks/train_colab.ipynb`.
   - *TDD:*
@@ -728,12 +730,14 @@ flowchart LR
     - **Parity first:** the package loads the existing `M2_patched_mobilevit_s_classification_D2.pth` and, on the v1 val split, reproduces 85.3% accuracy and macro-F1 0.751 (±0.002; `@data`, CPU, a few minutes). This proves the packaged code matches the notebook before any GPU time is spent.
     - A 1-epoch run on fixtures (CPU) and a 1-epoch run on v1 (Colab) each write a checkpoint, history and manifest.
   - *Rollback:* the notebooks still work.
-  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 2). **Still open: the one-epoch GPU run**, on Colab or Kaggle, which needs a person.
+  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 2). Finished with the GPU run on Kaggle the same day.
     - **Parity met:** in half precision, as the notebook ran, the five saved checkpoints tested on this Mac's GPU give their saved results: MobileViT-S classes on D2, and both models' classes and attributes on D1. MobileViT-S on D2 gets 2,071 of 2,429 right (accuracy 0.8526, macro-F1 0.7514).
     - **Full precision differs slightly:** on the CPU, 6 near-tied photos flip, giving 2,069 right and macro-F1 0.7543. That is outside ±0.002 on macro-F1, so the D2 and attribute parity tests run in half precision on a GPU (CUDA or Apple) and are skipped elsewhere. The D1 class tests also match on the CPU. CPU serving (S12) will see the full-precision numbers.
-    - **Local run:** one CPU epoch on D1 for each task, with random starting weights, wrote a checkpoint, history and manifest. It checks the code path, not the model; downloading the pretrained weights is first tried in the GPU run.
+    - **Local run:** one CPU epoch on D1 for each task, with random starting weights, wrote a checkpoint, history and manifest. It checks the code path, not the model; the GPU run below also covers downloading the pretrained weights.
     - **Resume:** an interrupted run ends with the same weights and history as an uninterrupted one (tested on the CPU).
-    - **GPU run to do:** `notebooks/train_kaggle.ipynb` or `notebooks/train_colab.ipynb` runs the `@gpu` mixed-precision test and one epoch on v1. Both clone `main`. On Kaggle, use a T4: the locked PyTorch 2.15 wheels do not support the P100.
+    - **GPU run:** `notebooks/train_kaggle.ipynb` on a Tesla T4. The `@gpu` mixed-precision test passed, and one epoch of MobileViT-S on v1 D2 took 1.4 minutes, including the pretrained-weight download, and wrote a checkpoint, history and manifest.
+      - **It matches the original training's first epoch:** train loss 3.7550 (was 3.7548), val loss 1.9403 (1.9422), macro-F1 0.1735 (0.1733).
+      - On Kaggle, use a T4: the locked PyTorch 2.15 wheels do not support the P100. The Colab notebook has not been run.
     - **Deviations:**
       - Recipes are TOML, which Python reads without a new dependency.
       - `data/label_space.py`, `training/recipe.py` and `evaluation/predict.py` are extra modules. The first two need no torch, so CI tests them.

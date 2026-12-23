@@ -1,0 +1,4 @@
+color: [beige, black, blue, blue_and_red, bright_yellow, brown, dark_blue, gold, gray, green, light_blue, light_green, maroon, multicolor, neon_green, neon_yellow, orange, orange-brown, pink, purple, red, silver, teal, transparent, violet, white, yellow, unknown]
+material: [biodegradable, canvas, cardboard, ceramic, clay, cloth, cotton, denim, fabric, feather, glass, leather, mesh, metal, metal_and_plastic, metal_and_rubber, metal_and_wood, nylon, paper, paperback, plastic, rubber, soap, steel, suede, synthetic, velvet, wax, wood, unknown]
+condition: [broken, deformed, mint, new, old, used, well_maintained, worn, unknown]
+size: [extra_small, large, medium, small, unknown]

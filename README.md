@@ -126,6 +126,24 @@ uv run pytest                     # tests (CI skips the `network` and `gpu` mark
 After a deliberate change to the data, rebuild the manifest with `uv run objsearch data manifest`
 and commit it together with the data change.
 
+### Cleaning, evaluation, search and the object review (steps S2–S6)
+
+```bash
+uv run objsearch clean                     # rebuild v1 in memory and report (writes nothing)
+uv run objsearch clean --write             # write data/processed/v1/ (identical to clean_dataset.py)
+uv run objsearch evaluate --predictions preds.csv --dataset-version v1 --output metrics.json
+uv run objsearch review sheets --team 16   # contact sheets + template in artifacts/review/team16/
+uv run objsearch review status             # progress against the review gate
+uv run objsearch clean --version v2 --write   # refuses until the review gate is met
+```
+
+Cleaning rules live in `data/reference/`. To review a team, fill its template's `object`,
+`reviewer` and `reviewed_on` columns (one short lowercase name per physical object, e.g.
+`blue-diamond`; leave unreviewed rows blank), then run
+`uv run objsearch review import --team 16` to merge it into `data/reference/instance_overrides.csv`.
+CLIP weights are pinned and prepared once (about 600 MB) with
+`uv run python -c "from object_search.retrieval.clip_encoder import prepare_weights; prepare_weights()"`.
+
 ### Checking a Colab runtime against the lockfile
 
 Run in a Colab cell. This replaces Colab's preinstalled torch with the locked version on purpose,

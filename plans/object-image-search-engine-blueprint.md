@@ -601,7 +601,8 @@ flowchart LR
     - **Deviation:** S1 creates only the package folders, `cli.py`, `env.py`, `data/manifest.py` + `data/cli.py`, and `domain/records.py` (the 13 existing columns). Each leaf module in Phase 3 is created by the step that fills it.
     - **Test helpers:** shared helpers live in `tests/helpers.py`; the `make_git_repo` fixture is in `tests/conftest.py`.
     - **Python:** 3.12 is pinned for local work. Colab's version was never recorded, so `objsearch env` reports it.
-    - **Still open:** "CI green" needs a push, and the Colab check needs a Colab run (README cell).
+    - **CI:** green on GitHub for commit `8ad6ab1` (Actions run 45206683010).
+    - **Still open:** the Colab check needs a Colab run (README cell).
 - [ ] **S2 — Cleaning package + v1 golden tests** · CPU · default · depends on: S1
   - *Context brief:* `clean_dataset.py` holds the logic. A dry run on 18 Nov 2026 reproduced 11,848 rows, 118 classes and val 2,429. Five raw labels are resolved by file-number ranges (lines 197–227), and the mapping file repeats 3 pairs.
   - *Build:*
@@ -614,6 +615,19 @@ flowchart LR
   - *Adds:* `/ecc:security-review` (paths, file moves), `/ecc:test-coverage` (≥ 80% on `data/`).
   - *Exit:* v1 output identical to today's, except that `class_mapping.csv` is deduplicated; no import-time side effects.
   - *Rollback:* keep `clean_dataset.py` until S6 merges.
+  - *Status, 23 Nov 2026:* built on branch `s2-s6-pipeline`, not yet committed.
+    - **Exact match:** `object_search.data.pipeline.clean_v1` reproduces `clean_dataset.py`'s output cell for cell (0 of 11,848 × 13 cells differ). It is frozen in `data/processed/v1/` (`clean.csv` SHA-256 `a7b6fb30…`), and a `data` golden test rebuilds it.
+    - **Reference tables:** the rules now live in `data/reference/`:
+      - `class_mapping.csv` (192 fixed raw labels);
+      - `image_class_overrides.csv` (257 photos across the 5 split labels);
+      - `excluded_images.csv` (3);
+      - `quarantined_duplicates.csv` (46, because the gitignored `duplicates_removed/` is invisible to CI).
+    - **Deviations:**
+      - `Dataset.xlsx` and `images/` stay at the repo root, not moved into `data/`. Moving 11,848 tracked photos would break the notebooks for no gain yet.
+      - v1 is stored as CSV, not Parquet, to avoid a new dependency.
+      - `objsearch clean` reports by default; `--write` writes the outputs and `--quarantine` moves duplicates.
+      - The pandera contract is hand-written in `data/contracts.py`.
+    - **Object count:** the v1 table has 2,502 objects (2,501 after the 3 excluded photos).
 - [ ] **S3 — Evaluation package** · CPU · default · depends on: S1
   - *Context brief:* macro-F1 has two conventions (0.751 counts the class with no val photos as 0; 0.758 skips it). McNemar, object-level, calibration and latency numbers live only in notes.
   - *Build:* `evaluation/*`, reporting both conventions with one marked primary; everything writes JSON with its dataset version.
@@ -623,6 +637,10 @@ flowchart LR
   - *Adds:* `/ecc:test-coverage`.
   - *Exit:* every metric function covered and JSON-producing.
   - *Rollback:* trivial.
+  - *Status, 23 Nov 2026:* built on `s2-s6-pipeline`, not yet committed.
+    - **Modules:** `evaluation/` metrics (both macro-F1 conventions, as `macro_f1_all_classes` and `macro_f1_seen_classes`), object-level counts, calibration (scipy instead of torch LBFGS), McNemar, seed summary and a latency timer.
+    - **Output:** JSON tagged with the dataset version, plus `objsearch evaluate --predictions`.
+    - **Check:** the seed-summary test reproduces the saved study's 0.754 ± 0.007.
 - [ ] **S4 — CLIP encoder fix + scorer** · CPU · default · depends on: S1
   - *Context brief:* the saved P@5 = 0.0 comes from `transformers` API drift. The fix (explicit towers + projections) was never run. The fine-tuned scorer exists only inside notebook cells.
   - *Build:* `retrieval/clip_encoder` (pinned revision, safetensors, offline load from `artifacts/weights/`) and `retrieval/scorer` (pure tensor maths).
@@ -631,6 +649,13 @@ flowchart LR
     - `@network`: a real-weights sanity check, where a mug photo ranks "a photo of a mug" above "a photo of a keyboard".
   - *Exit:* pinned CLIP snapshot stored; unit tests green in CI.
   - *Rollback:* trivial.
+  - *Status, 23 Nov 2026:* built on `s2-s6-pipeline`, not yet committed.
+    - **Pin:** CLIP is pinned to revision `57c216476eef…` (looked up on Hugging Face, not recalled).
+    - **Deviation:** that revision has only `pytorch_model.bin`. `prepare_weights()` downloads it once, transformers reads it in `weights_only` mode, and it is re-saved as safetensors in `artifacts/weights/` with a SHA-256 manifest. Serving loads safetensors only, offline.
+    - **Tests:**
+      - Tiny-model tests pass under transformers 5.24; they are skipped in CI, which has no torch.
+      - The real-weights `network` test passed on this Mac: Team16 mug, keyboard and backpack photos each matched their own text.
+      - This is a sanity check, not a benchmark; S11 measures retrieval.
 - [ ] **S5 — Review tooling + v2 split code** · CPU · **strongest tier** · depends on: S2
   - *Context brief:* 9,779 rows use the guessed blocks-of-5 rule; only teams 8, 13 and 15 (1,790 rows) were checked. Team16 mugs leak (photos 1, 21, 22 in train; 47, 48 in val).
   - *Build:*
@@ -647,6 +672,24 @@ flowchart LR
     - The v1 golden test stays green.
   - *Exit:* running on a fixture team produces sheets, applies overrides and emits a v2 split.
   - *Rollback:* tooling only; v1 untouched.
+  - *Status, 23 Nov 2026:* built on `s2-s6-pipeline`, not yet committed. The exit is met on fixtures only.
+    - **Commands:** `objsearch review sheets|status`, `data/reference/instance_overrides.csv` (header only), and `split_v2`.
+    - **Split rules:**
+      - val and test come only from verified objects;
+      - every Team16 class gets a test, a val and a train object;
+      - every class with ≥ 3 objects gets one test and one val object.
+    - **Gate:** `objsearch clean --version v2` refuses until the S6 gate is met. Objects are named `Team<N>_<class>_obj-<name>`.
+    - **Hardening after the code review:**
+      - The gate also requires 3 verified Team16 objects in every Team16 class, matching `split_v2`.
+      - An object containing a `needs_review` photo is never verified, so it stays in train.
+      - `review sheets` will not overwrite a filled template without `--force`, and `review import` merges a filled template into the overrides.
+      - Quarantine checks every target first and logs each move as it happens.
+      - Stale reference-table paths are errors.
+      - CLIP weights are checked against their manifest before loading.
+    - **Naming note:** three files are called `class_mapping.csv`:
+      - `data/reference/` holds the rules, one per raw label;
+      - `data/processed/v1/` holds the summary, rows per (raw, class);
+      - the legacy repo-root output of `clean_dataset.py`.
 - [ ] **S6 — Human relabel review, v2 release** · CPU + people · default · depends on: S5
   - *Context brief:* the review is the slow part. Do **one PR per team**, with its contact sheets attached.
   - *Build:* filled `instance_overrides.csv`; v2 published to `processed/v2/` with its MD5 in the manifest.
@@ -659,6 +702,11 @@ flowchart LR
   - *Adds:* reviewer sign-off in each PR; `/ecc:code-review` on the overrides diff.
   - *Exit:* gate met; audit diff committed.
   - *Rollback:* the overrides file is additive; revert per team.
+  - *Status, 23 Nov 2026:* **not done; it needs people.**
+    - **Prepared:** Team16 contact sheets (10 classes) and a review template in `artifacts/review/team16/`.
+    - **Not done:** no overrides were recorded, nothing is marked verified, and no v2 was released.
+    - **Gate:** `objsearch review status` reports 0% of Team16 photos and 0% of block-of-5 rows reviewed, with 114 classes short of verified objects.
+    - **Unchanged:** every reported number (85.3%, 0.751, …) still rests on v1.
 - [ ] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
   - *Context brief:* the logic is in notebook cells B1–B4 and C1. It needs S2's contract for the loader and S3's macro-F1 for model selection.
   - *Build:* `data/dataset`, `features/transforms`, `models/factory|checkpoint`, `training/losses|loop|runner` (with resume), YAML configs, `notebooks/train_colab.ipynb`.

@@ -1,0 +1,134 @@
+# Cleaned dataset audit (v1)
+
+- rows: 11848 (input 11880; 32 rows dropped because their photo was quarantined as a duplicate)
+- classes: 118 (from 197 raw labels)
+- off-pool rows: 1096 across 55 classes
+- needs_review rows: 65
+- captions derived: 41; captions outside 5-12 words: 2175
+- object id sources: {'derived_block5': 9779, 'derived_pattern_filename': 1180, 'derived_pattern_id': 663, 'derived_unique': 185, 'derived_from_class': 41}
+- split: {'train': 9419, 'val': 2429}; no object id in both splits
+- single-object classes (all train): ['personal_care_deodorant_stick']
+- objects with more than 5 photos: 39 (max 60)
+- classes with fewer than 12 objects: 74
+- duplicate photos still on disk: 0
+
+## Classes
+
+- stationery_pen: 825 rows, 175 objects, val 20%
+- tableware_water_bottle: 768 rows, 171 objects, val 20%
+- footwear_sneakers: 664 rows, 128 objects, val 20%
+- travel_backpack: 595 rows, 121 objects, val 20%
+- clothing_wrist_watch: 592 rows, 133 objects, val 20%
+- electronics_mouse: 550 rows, 116 objects, val 20%
+- stationery_notebook: 533 rows, 101 objects, val 20%
+- personal_care_shampoo_bottle: 469 rows, 97 objects, val 20%
+- electronics_earphones: 439 rows, 92 objects, val 20%
+- personal_care_toothbrush: 394 rows, 85 objects, val 20%
+- electronics_keyboard: 320 rows, 71 objects, val 21%
+- clothing_wallet: 319 rows, 64 objects, val 20%
+- footwear_slippers: 293 rows, 78 objects, val 20%
+- personal_care_toothpaste: 259 rows, 44 objects, val 20%
+- tableware_mug: 257 rows, 52 objects, val 20%
+- electronics_phone_charger: 223 rows, 84 objects, val 21%
+- clothing_cap: 200 rows, 45 objects, val 20%
+- personal_care_comb: 199 rows, 40 objects, val 20%
+- medical_pill_strip: 195 rows, 31 objects, val 21%
+- food_storage_plastic_container: 180 rows, 25 objects, val 19%
+- tableware_cup: 180 rows, 37 objects, val 19%
+- personal_care_soap_bar: 142 rows, 20 objects, val 20%
+- stationery_calculator: 139 rows, 30 objects, val 21%
+- small_appliances_electric_kettle: 130 rows, 26 objects, val 19%
+- arts_paintbrush: 120 rows, 24 objects, val 21%
+- food_storage_lunchbox: 120 rows, 24 objects, val 21%
+- travel_suitcase: 119 rows, 24 objects, val 21%
+- stationery_pencil: 116 rows, 24 objects, val 22%
+- tools_screwdriver: 109 rows, 24 objects, val 21%
+- sports_shuttlecock: 94 rows, 19 objects, val 21%
+- footwear_flip_flops: 90 rows, 18 objects, val 22%
+- stationery_scissors: 83 rows, 19 objects, val 20%
+- electronics_usb_cable: 79 rows, 16 objects, val 19%
+- sports_tennis_ball: 77 rows, 16 objects, val 19%
+- stationery_sharpener: 69 rows, 14 objects, val 22%
+- electronics_power_bank: 67 rows, 15 objects, val 19%
+- home_storage_clothespin: 60 rows, 12 objects, val 17%
+- home_storage_hanger: 60 rows, 12 objects, val 17%
+- personal_care_lotion_bottle: 60 rows, 13 objects, val 22%
+- tableware_plate: 60 rows, 12 objects, val 17%
+- travel_handbag: 60 rows, 12 objects, val 17%
+- cosmetics_lipstick: 59 rows, 12 objects, val 17%
+- travel_umbrella: 59 rows, 16 objects, val 20%
+- personal_care_deodorant_spray: 55 rows, 11 objects, val 18% (off-pool)
+- clothing_spectacles: 53 rows, 12 objects, val 25% (off-pool)
+- electronics_headphones: 37 rows, 8 objects, val 19% (off-pool)
+- bathroom_handwashing: 30 rows, 6 objects, val 17% (off-pool)
+- stationery_tape_dispenser: 30 rows, 6 objects, val 17%
+- furniture_dustbin: 28 rows, 6 objects, val 18% (off-pool)
+- sports_bat: 27 rows, 6 objects, val 19% (off-pool)
+- tableware_tumbler: 27 rows, 6 objects, val 19%
+- sports_wickets: 26 rows, 6 objects, val 19% (off-pool)
+- bathroom_bucket: 24 rows, 5 objects, val 21% (off-pool)
+- food_storage_knife: 24 rows, 5 objects, val 21% (off-pool)
+- food_storage_spoon: 24 rows, 5 objects, val 21% (off-pool)
+- sports_badminton_racket: 24 rows, 5 objects, val 21% (off-pool)
+- electronics_sd_card: 20 rows, 4 objects, val 25%
+- electronics_speaker: 20 rows, 4 objects, val 25% (off-pool)
+- food_storage_dishes: 20 rows, 4 objects, val 25% (off-pool)
+- food_storage_glass_jar: 20 rows, 4 objects, val 25%
+- furniture_cupboard: 20 rows, 4 objects, val 25% (off-pool)
+- furniture_shelf: 20 rows, 4 objects, val 25% (off-pool)
+- medical_patient_monitor: 20 rows, 4 objects, val 25% (off-pool)
+- sports_basketball: 20 rows, 4 objects, val 25% (off-pool)
+- sports_football: 20 rows, 4 objects, val 25% (off-pool)
+- sports_rugby: 20 rows, 4 objects, val 25% (off-pool)
+- sports_tt_racket: 20 rows, 4 objects, val 25% (off-pool)
+- bathroom_tap: 19 rows, 4 objects, val 21% (off-pool)
+- bathroom_tongue_cleaner: 19 rows, 4 objects, val 21% (off-pool)
+- electronics_laptop: 19 rows, 4 objects, val 26% (off-pool)
+- electronics_monitor: 19 rows, 4 objects, val 26% (off-pool)
+- food_storage_pressure_cooker: 19 rows, 4 objects, val 21% (off-pool)
+- furniture_chair: 19 rows, 4 objects, val 26% (off-pool)
+- furniture_door: 19 rows, 4 objects, val 26% (off-pool)
+- medical_medical_bottle: 19 rows, 4 objects, val 26% (off-pool)
+- sports_baseball_bat: 19 rows, 4 objects, val 26% (off-pool)
+- sports_dumbbell: 19 rows, 4 objects, val 21% (off-pool)
+- clothing_belt: 18 rows, 4 objects, val 28%
+- clothing_handkerchief: 18 rows, 4 objects, val 28% (off-pool)
+- clothing_socks: 18 rows, 4 objects, val 28% (off-pool)
+- electronics_usb_hub: 18 rows, 4 objects, val 28%
+- furniture_bed: 18 rows, 4 objects, val 28% (off-pool)
+- medical_ambulance: 18 rows, 4 objects, val 28% (off-pool)
+- medical_bandage_roll: 18 rows, 4 objects, val 17%
+- medical_injections: 18 rows, 4 objects, val 17% (off-pool)
+- medical_ointment_tube: 18 rows, 4 objects, val 17%
+- sports_chessboard: 18 rows, 4 objects, val 17% (off-pool)
+- stationery_stapler: 18 rows, 4 objects, val 17%
+- clothing_tshirt: 17 rows, 4 objects, val 29% (off-pool)
+- food_storage_fork: 17 rows, 4 objects, val 12% (off-pool)
+- kitchen_rolling_pin: 17 rows, 4 objects, val 29%
+- medical_scalpel: 17 rows, 4 objects, val 12% (off-pool)
+- medical_stethoscope: 17 rows, 4 objects, val 12% (off-pool)
+- medical_wheelchair: 17 rows, 4 objects, val 29% (off-pool)
+- bathroom_soapbox: 16 rows, 4 objects, val 31% (off-pool)
+- medical_bp_tool: 16 rows, 4 objects, val 31% (off-pool)
+- medical_cotton_swabs: 16 rows, 4 objects, val 31%
+- personal_care_razor: 16 rows, 4 objects, val 31%
+- footwear_sandals: 15 rows, 3 objects, val 33%
+- kitchen_whisk: 15 rows, 3 objects, val 33%
+- clothing_sunglasses: 14 rows, 3 objects, val 29%
+- furniture_ac: 14 rows, 3 objects, val 36% (off-pool)
+- furniture_tubelight: 14 rows, 3 objects, val 36% (off-pool)
+- bathroom_loofah: 13 rows, 3 objects, val 23% (off-pool)
+- footwear_shoes: 13 rows, 3 objects, val 38% (off-pool)
+- furniture_switchboard: 13 rows, 3 objects, val 38% (off-pool)
+- furniture_table: 13 rows, 3 objects, val 23% (off-pool)
+- furniture_window: 13 rows, 3 objects, val 38% (off-pool)
+- furniture_fan: 12 rows, 3 objects, val 17% (off-pool)
+- stationery_binder_clip: 12 rows, 3 objects, val 17%
+- clothing_shorts: 11 rows, 3 objects, val 9% (off-pool)
+- clothing_trousers: 11 rows, 3 objects, val 9% (off-pool)
+- food_storage_pan: 11 rows, 3 objects, val 9% (off-pool)
+- medical_band_aid: 11 rows, 3 objects, val 9% (off-pool)
+- stationery_eraser: 10 rows, 2 objects, val 50%
+- stationery_ruler: 10 rows, 2 objects, val 50%
+- stationery_marker: 9 rows, 2 objects, val 44%
+- personal_care_deodorant_stick: 5 rows, 1 objects, val 0%

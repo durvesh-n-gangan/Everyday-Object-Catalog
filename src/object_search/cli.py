@@ -35,6 +35,9 @@ COMMANDS = MappingProxyType(
         "clean": Command(
             "object_search.data.clean_cli", "S2", "Clean the raw annotations into a dataset"
         ),
+        "review": Command(
+            "object_search.data.review_cli", "S5", "Contact sheets and object-review progress"
+        ),
         "evaluate": Command("object_search.evaluation.cli", "S3", "Compute model metrics"),
         "train": Command("object_search.training.cli", "S7", "Train a model from a config"),
         "build-index": Command(
@@ -76,7 +79,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _top_level_parser() -> argparse.ArgumentParser:
     width = max(len(name) for name in COMMANDS)
     listing = "\n".join(
-        f"  {name:<{width}}  {command.summary}" + ("" if command.step == "S1" else " (planned)")
+        f"  {name:<{width}}  {command.summary}"
+        + ("" if importlib.util.find_spec(command.module) else f" (planned: {command.step})")
         for name, command in COMMANDS.items()
     )
     parser = argparse.ArgumentParser(

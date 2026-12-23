@@ -380,8 +380,8 @@ Everyday-Object-Catalog/
 ├── configs/
 │   ├── data.yaml                   # paths, seed=42, split ratios per dataset version, min_support=5
 │   ├── train/
-│   │   ├── mobilevit_s.yaml        # recipe: 224px, AdamW, lr 1e-4/1e-3, warmup 1, cosine, patience 3
-│   │   └── deit_tiny.yaml          # identical recipe, different backbone
+│   │   ├── mobilevit_s.toml        # recipe: 224px, AdamW, lr 1e-4/1e-3, warmup 1, cosine, patience 3
+│   │   └── deit_tiny.toml          # identical recipe, different backbone
 │   └── serve.yaml                  # model/index/CLIP versions, k_max, upload limit, executor size, threads
 ├── data/                           # tracked in git, as today's Dataset.xlsx and images/ already are
 │   ├── MANIFEST.md5                # expected MD5 of Dataset.xlsx and every photo; checked in CI
@@ -597,12 +597,12 @@ flowchart LR
     - `uv sync` works on the Mac.
     - On Colab, the lockfile installs, `import object_search, torch, timm, transformers` works, and torch/CUDA versions are written to a manifest.
   - *Rollback:* delete the branch.
-  - *Status, 23 Nov 2026:* built on branch `s1-environment`, not yet committed.
+  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 1).
     - **Deviation:** S1 creates only the package folders, `cli.py`, `env.py`, `data/manifest.py` + `data/cli.py`, and `domain/records.py` (the 13 existing columns). Each leaf module in Phase 3 is created by the step that fills it.
     - **Test helpers:** shared helpers live in `tests/helpers.py`; the `make_git_repo` fixture is in `tests/conftest.py`.
     - **Python:** 3.12 is pinned for local work. Colab's version was never recorded, so `objsearch env` reports it.
     - **CI:** green on GitHub for commit `8ad6ab1` (Actions run 45206683010).
-    - **Still open:** the Colab check needs a Colab run (README cell).
+    - **Still open:** the Colab check needs a Colab run (`notebooks/train_colab.ipynb` covers it).
 - [ ] **S2 — Cleaning package + v1 golden tests** · CPU · default · depends on: S1
   - *Context brief:* `clean_dataset.py` holds the logic. A dry run on 18 Nov 2026 reproduced 11,848 rows, 118 classes and val 2,429. Five raw labels are resolved by file-number ranges (lines 197–227), and the mapping file repeats 3 pairs.
   - *Build:*
@@ -615,7 +615,7 @@ flowchart LR
   - *Adds:* `/ecc:security-review` (paths, file moves), `/ecc:test-coverage` (≥ 80% on `data/`).
   - *Exit:* v1 output identical to today's, except that `class_mapping.csv` is deduplicated; no import-time side effects.
   - *Rollback:* keep `clean_dataset.py` until S6 merges.
-  - *Status, 23 Nov 2026:* built on branch `s2-s6-pipeline`, not yet committed.
+  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 1).
     - **Exact match:** `object_search.data.pipeline.clean_v1` reproduces `clean_dataset.py`'s output cell for cell (0 of 11,848 × 13 cells differ). It is frozen in `data/processed/v1/` (`clean.csv` SHA-256 `a7b6fb30…`), and a `data` golden test rebuilds it.
     - **Reference tables:** the rules now live in `data/reference/`:
       - `class_mapping.csv` (192 fixed raw labels);
@@ -637,7 +637,7 @@ flowchart LR
   - *Adds:* `/ecc:test-coverage`.
   - *Exit:* every metric function covered and JSON-producing.
   - *Rollback:* trivial.
-  - *Status, 23 Nov 2026:* built on `s2-s6-pipeline`, not yet committed.
+  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 1).
     - **Modules:** `evaluation/` metrics (both macro-F1 conventions, as `macro_f1_all_classes` and `macro_f1_seen_classes`), object-level counts, calibration (scipy instead of torch LBFGS), McNemar, seed summary and a latency timer.
     - **Output:** JSON tagged with the dataset version, plus `objsearch evaluate --predictions`.
     - **Check:** the seed-summary test reproduces the saved study's 0.754 ± 0.007.
@@ -649,11 +649,11 @@ flowchart LR
     - `@network`: a real-weights sanity check, where a mug photo ranks "a photo of a mug" above "a photo of a keyboard".
   - *Exit:* pinned CLIP snapshot stored; unit tests green in CI.
   - *Rollback:* trivial.
-  - *Status, 23 Nov 2026:* built on `s2-s6-pipeline`, not yet committed.
+  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 1).
     - **Pin:** CLIP is pinned to revision `57c216476eef…` (looked up on Hugging Face, not recalled).
     - **Deviation:** that revision has only `pytorch_model.bin`. `prepare_weights()` downloads it once, transformers reads it in `weights_only` mode, and it is re-saved as safetensors in `artifacts/weights/` with a SHA-256 manifest. Serving loads safetensors only, offline.
     - **Tests:**
-      - Tiny-model tests pass under transformers 5.24; they are skipped in CI, which has no torch.
+      - Tiny-model tests pass under transformers 5.27; they are skipped in CI, which has no torch.
       - The real-weights `network` test passed on this Mac: Team16 mug, keyboard and backpack photos each matched their own text.
       - This is a sanity check, not a benchmark; S11 measures retrieval.
 - [ ] **S5 — Review tooling + v2 split code** · CPU · **strongest tier** · depends on: S2
@@ -672,7 +672,7 @@ flowchart LR
     - The v1 golden test stays green.
   - *Exit:* running on a fixture team produces sheets, applies overrides and emits a v2 split.
   - *Rollback:* tooling only; v1 untouched.
-  - *Status, 23 Nov 2026:* built on `s2-s6-pipeline`, not yet committed. The exit is met on fixtures only.
+  - *Status, 23 Dec 2026:* built and merged to `main` on 23 Dec 2026 (PR 1). The exit is met on fixtures only.
     - **Commands:** `objsearch review sheets|status`, `data/reference/instance_overrides.csv` (header only), and `split_v2`.
     - **Split rules:**
       - val and test come only from verified objects;
@@ -722,6 +722,17 @@ flowchart LR
     - **Parity first:** the package loads the existing `M2_patched_mobilevit_s_classification_D2.pth` and, on the v1 val split, reproduces 85.3% accuracy and macro-F1 0.751 (±0.002; `@data`, CPU, a few minutes). This proves the packaged code matches the notebook before any GPU time is spent.
     - A 1-epoch run on fixtures (CPU) and a 1-epoch run on v1 (Colab) each write a checkpoint, history and manifest.
   - *Rollback:* the notebooks still work.
+  - *Status, 23 Dec 2026:* built on branch `s7-training`. **Still open: the Colab run**, which needs a person.
+    - **Parity met:** in half precision, as the notebook ran, the five saved checkpoints tested on this Mac's GPU give their saved results: MobileViT-S classes on D2, and both models' classes and attributes on D1. MobileViT-S on D2 gets 2,071 of 2,429 right (accuracy 0.8526, macro-F1 0.7514).
+    - **Full precision differs slightly:** on the CPU, 6 near-tied photos flip, giving 2,069 right and macro-F1 0.7543. That is outside ±0.002 on macro-F1, so the D2 and attribute parity tests run in half precision on a GPU (CUDA or Apple) and are skipped elsewhere. The D1 class tests also match on the CPU. CPU serving (S12) will see the full-precision numbers.
+    - **Local run:** one CPU epoch on D1 for each task, with random starting weights, wrote a checkpoint, history and manifest. It checks the code path, not the model; downloading the pretrained weights is first tried on Colab.
+    - **Resume:** an interrupted run ends with the same weights and history as an uninterrupted one (tested on the CPU).
+    - **Colab run to do:** `notebooks/train_colab.ipynb` runs the `@gpu` mixed-precision test and one epoch on v1. It clones `main`, so merge this branch first.
+    - **Deviations:**
+      - Recipes are TOML, which Python reads without a new dependency.
+      - `data/label_space.py`, `training/recipe.py` and `evaluation/predict.py` are extra modules. The first two need no torch, so CI tests them.
+      - Run names include the dataset version (`M2_<model>_<task>_<dataset>_<version>`), so a v2 run cannot replace a v1 checkpoint.
+      - Validation loss is averaged over photos, not batches, so it differs slightly from the notebook's histories. It does not affect which epoch is kept.
 - [ ] **S8 — Retrain the 8 main runs on v2** · **GPU (Colab)** · default · depends on: S6, S7
   - *Build:* the 2 models × 2 tasks × D1/D2 on v2, resumable across Colab sessions, with checkpoints mirrored to Drive.
   - *TDD:* none new; S7's tests cover the code. The run manifest must show v2's MD5 and the locked versions.

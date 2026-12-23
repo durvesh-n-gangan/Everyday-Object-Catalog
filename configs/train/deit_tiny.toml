@@ -1,0 +1,11 @@
+# Identical to mobilevit_s.toml apart from model_name; see the note there.
+model_name = "deit_tiny_patch16_224"
+input_size = 224
+batch_size = 32
+max_epochs = 20
+patience = 3
+head_lr = 1e-3
+backbone_lr = 1e-4
+weight_decay = 0.01
+label_smoothing = 0.1
+clip_norm = 1.0

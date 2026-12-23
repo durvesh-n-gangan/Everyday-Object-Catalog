@@ -1,5 +1,7 @@
 # Everyday Object Catalog - Deep Learning Project
 
+<a href="https://durvesh-n-gangan.github.io/durvesh-n-gangan/#repo=Everyday-Object-Catalog"><img src="https://durvesh-n-gangan.github.io/durvesh-n-gangan/assets/gitworld/cards/Everyday-Object-Catalog.svg" alt="Everyday-Object-Catalog's building in my GitHub city, with a window for each day of commits" width="420"></a>
+
 This repository contains a deep learning workflow for an everyday-object catalog task with:
 - image-based classification,
 - attribute prediction,

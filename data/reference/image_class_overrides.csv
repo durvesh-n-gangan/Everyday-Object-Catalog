@@ -1,0 +1,258 @@
+image_path,raw_class_label,class_label,off_pool,needs_review,note
+images/Team12_Clothing_Shoes_001.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_002.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_003.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_004.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_005.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_006.jpg,clothing_shoes,footwear_shoes,True,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_007.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_008.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_009.jpg,clothing_shoes,footwear_shoes,True,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_010.jpg,clothing_shoes,footwear_shoes,True,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_011.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_012.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_013.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_014.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_015.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_016.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team12_Clothing_Shoes_017.jpg,clothing_shoes,footwear_sneakers,False,False,"Team12: photos 6, 9, 10 are formal shoes"
+images/Team15_footwear_1.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_10.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_11.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_12.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_13.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_14.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_15.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_16.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_17.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_18.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_19.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_2.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_20.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_21.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_22.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_23.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_24.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_25.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_26.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_27.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_28.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_29.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_3.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_30.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_31.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_32.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_33.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_34.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_35.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_36.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_37.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_38.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_39.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_4.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_40.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_41.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_42.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_43.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_44.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_45.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_46.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_47.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_48.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_49.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_5.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_50.jpg,footwear,footwear_sandals,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_51.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_52.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_53.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_54.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_55.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_56.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_57.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_58.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_59.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_6.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_60.jpg,footwear,footwear_slippers,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_7.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_8.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team15_footwear_9.jpg,footwear,footwear_flip_flops,False,False,Team15: classes assigned by visual check of each 5-photo block
+images/Team17_Earpods_headphones_0_0.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_0_1.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_0_2.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_0_3.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_0_4.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_10_0.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_10_1.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_10_2.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_10_3.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_10_4.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_11_0.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_11_1.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_11_2.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_11_3.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_11_4.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_1_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_1_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_1_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_1_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_1_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_2_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_2_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_2_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_2_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_2_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_3_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_3_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_3_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_3_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_3_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_4_0.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_4_1.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_4_2.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_4_3.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_4_4.jpg,Earpods_headphones,electronics_headphones,True,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_5_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_5_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_5_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_5_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_5_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_6_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_6_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_6_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_6_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_6_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_7_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_7_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_7_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_7_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_7_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_8_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_8_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_8_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_8_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_8_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_9_0.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_9_1.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_9_2.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_9_3.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/Team17_Earpods_headphones_9_4.jpg,Earpods_headphones,electronics_earphones,False,False,"Team17: instances 0, 4, 10, 11 are over-ear headphones"
+images/team13_personal_care_deodorant_001.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_002.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_003.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_004.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_005.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_006.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_007.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_008.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_009.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_010.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_011.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_012.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_013.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_014.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_015.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_016.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_017.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_018.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_019.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_020.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_021.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_022.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_023.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_024.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_025.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_026.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_027.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_028.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_029.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_030.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_031.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_032.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_033.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_034.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_035.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_036.jpg,personal_care_deodorant,personal_care_deodorant_stick,False,True,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_037.jpg,personal_care_deodorant,personal_care_deodorant_stick,False,True,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_038.jpg,personal_care_deodorant,personal_care_deodorant_stick,False,True,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_039.jpg,personal_care_deodorant,personal_care_deodorant_stick,False,True,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_040.jpg,personal_care_deodorant,personal_care_deodorant_stick,False,True,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_041.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_042.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_043.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_044.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_045.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_046.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_047.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_048.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_049.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_050.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_051.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_052.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_053.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_054.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_055.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_056.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_057.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_058.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_059.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team13_personal_care_deodorant_060.jpg,personal_care_deodorant,personal_care_deodorant_spray,True,False,"team13: photos 036-040 are roll-on sticks, the rest sprays"
+images/team8_shoes_001.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_002.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_003.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_004.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_005.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_006.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_007.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_008.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_009.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_010.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_011.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_012.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_013.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_014.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_015.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_016.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_017.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_018.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_019.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_020.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_021.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_022.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_023.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_024.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_025.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_026.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_027.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_028.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_029.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_030.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_031.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_032.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_033.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_034.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_035.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_036.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_037.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_038.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_039.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_040.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_041.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_042.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_043.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_044.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_045.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_046.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_047.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_048.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_049.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_050.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_051.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_052.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_053.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_054.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_055.jpg,footwear_shoes,footwear_shoes,True,True,team8: photos 046-055 are formal shoes
+images/team8_shoes_056.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_057.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_058.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_059.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes
+images/team8_shoes_060.jpg,footwear_shoes,footwear_sneakers,False,False,team8: photos 046-055 are formal shoes

@@ -109,3 +109,54 @@ For the most up-to-date pipeline, use:
 - `DL_patched.ipynb` for training and experimentation,
 - `demo.ipynb` for quick inference and retrieval demonstration,
 - `clean_dataset.py` for dataset preparation.
+
+## Package, tests and CI (blueprint step S1)
+
+The notebooks are being turned into the `object_search` package step by step; the plan is in
+[`plans/object-image-search-engine-blueprint.md`](plans/object-image-search-engine-blueprint.md).
+Dependencies are pinned in `uv.lock` (Python 3.12). The deep-learning libraries are an optional
+`ml` group, so the command-line tools, data checks and tests run without torch.
+
+```bash
+uv sync                    # base + dev tools
+uv sync --extra ml         # add torch, torchvision, timm, transformers, torchmetrics
+uv run objsearch --help    # list commands; later ones say which step builds them
+uv run objsearch data verify      # check Dataset.xlsx and every photo against data/MANIFEST.md5
+uv run pytest                     # tests (CI skips the `network` and `gpu` markers)
+```
+
+After a deliberate change to the data, rebuild the manifest with `uv run objsearch data manifest`
+and commit it together with the data change.
+
+### Cleaning, evaluation, search and the object review (steps S2–S6)
+
+```bash
+uv run objsearch clean                     # rebuild v1 in memory and report (writes nothing)
+uv run objsearch clean --write             # write data/processed/v1/ (identical to clean_dataset.py)
+uv run objsearch evaluate --predictions preds.csv --dataset-version v1 --output metrics.json
+uv run objsearch review sheets --team 16   # contact sheets + template in artifacts/review/team16/
+uv run objsearch review status             # progress against the review gate
+uv run objsearch clean --version v2 --write   # refuses until the review gate is met
+```
+
+Cleaning rules live in `data/reference/`. To review a team, fill its template's `object`,
+`reviewer` and `reviewed_on` columns (one short lowercase name per physical object, e.g.
+`blue-diamond`; leave unreviewed rows blank), then run
+`uv run objsearch review import --team 16` to merge it into `data/reference/instance_overrides.csv`.
+CLIP weights are pinned and prepared once (about 600 MB) with
+`uv run python -c "from object_search.retrieval.clip_encoder import prepare_weights; prepare_weights()"`.
+
+### Checking a Colab runtime against the lockfile
+
+Run in a Colab cell. This replaces Colab's preinstalled torch with the locked version on purpose,
+so training uses the same library versions as the tests. A private repository needs a GitHub
+token in the clone URL.
+
+```bash
+!git clone https://github.com/durvesh-n-gangan/Everyday-Object-Catalog.git
+%cd /content/Everyday-Object-Catalog
+!pip -q install uv
+!uv export --frozen --no-dev --extra ml --format requirements-txt --no-emit-project --quiet -o /tmp/requirements.txt
+!pip -q install -r /tmp/requirements.txt && pip -q install --no-deps -e .
+!python -m object_search env --output artifacts/manifests/env-colab.json
+```

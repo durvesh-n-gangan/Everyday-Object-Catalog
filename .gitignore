@@ -1,6 +1,18 @@
 # macOS metadata
 .DS_Store
 
+# Python tooling (environment, caches, coverage)
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# New checkpoints, indexes and run manifests stay out of git (see the blueprint)
+artifacts/
+
 # Local archive artifacts (duplicates of extracted content)
 images-20260711T210704Z-2-001.zip
 results.zip

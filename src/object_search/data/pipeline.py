@@ -23,13 +23,16 @@ from object_search.data.contracts import check_clean_table
 from object_search.data.corrections import (
     ATTRIBUTES_FILE,
     CAPTIONS_FILE,
+    CLASS_NAMES_FILE,
     CORRECTIONS_FILE,
     apply_attributes,
     apply_captions,
     apply_corrections,
     load_attributes,
     load_captions,
+    load_class_names,
     load_corrections,
+    rename_classes,
 )
 from object_search.data.dedupe import (
     QuarantineEntry,
@@ -91,12 +94,14 @@ def clean_v1(root: Path) -> CleanResult:
 
 
 def corrected_table(root: Path, v1: pd.DataFrame) -> pd.DataFrame:
-    """The table v2 and its review start from: v1 with captions, attributes and labels corrected.
+    """The table v2 and its review start from: v1 with class names, captions, attributes
+    and labels corrected.
 
     Labels come last: a photo that changes class gets its caption rebuilt from its attributes.
     """
     reference = root / REFERENCE_DIR
-    recaptioned = apply_captions(v1, load_captions(reference / CAPTIONS_FILE))
+    renamed = rename_classes(v1, load_class_names(reference / CLASS_NAMES_FILE))
+    recaptioned = apply_captions(renamed, load_captions(reference / CAPTIONS_FILE))
     described = apply_attributes(recaptioned, load_attributes(reference / ATTRIBUTES_FILE))
     return apply_corrections(described, load_corrections(reference / CORRECTIONS_FILE))
 

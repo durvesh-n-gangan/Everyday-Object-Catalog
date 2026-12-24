@@ -6,7 +6,9 @@ its class: it is no longer flagged for review, and training stops excluding it. 
 fits no class is listed with `leave_out` as its class, and v2 does not contain it.
 
 Captions that describe another photo are replaced the same way, from `v2_captions.csv`, and so are
-wrong colors and materials, from `v2_attributes.csv`.
+wrong colors and materials, from `v2_attributes.csv`. A class whose name does not fit its photos is
+renamed as a whole in `v2_class_names.csv`, or merged into the class that already has the new name;
+the other files use the new name.
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ CAPTION_COLUMNS = ("image_path", "caption")
 CAPTION_WORDS = range(5, 13)
 ATTRIBUTES_FILE = "v2_attributes.csv"
 ATTRIBUTE_COLUMNS = ("image_path", "color", "material")  # an empty cell keeps the old value
+CLASS_NAMES_FILE = "v2_class_names.csv"
+CLASS_NAME_COLUMNS = ("class_label", "new_label")
 LEAVE_OUT = "leave_out"  # in place of a class: the photo fits none
 
 
@@ -52,16 +56,44 @@ def load_attributes(path: Path) -> pd.DataFrame:
     return _load(path, ATTRIBUTE_COLUMNS)
 
 
+def load_class_names(path: Path) -> pd.DataFrame:
+    """Read and validate the renamed classes (an empty table if the file is absent)."""
+    return _load(path, CLASS_NAME_COLUMNS)
+
+
 def _load(path: Path, columns: tuple[str, ...]) -> pd.DataFrame:
     if not path.is_file():
         return pd.DataFrame(columns=list(columns), dtype=str)
     listed = pd.read_csv(path, dtype=str, keep_default_na=False)
     if tuple(listed.columns) != columns:
         raise DataContractError(f"{path.name} columns must be {columns}")
-    repeated = listed["image_path"][listed["image_path"].duplicated()]
+    repeated = listed[columns[0]][listed[columns[0]].duplicated()]
     if not repeated.empty:
         raise DataContractError(f"{path.name} lists {list(repeated[:3])} more than once")
     return listed
+
+
+def rename_classes(table: pd.DataFrame, names: pd.DataFrame) -> pd.DataFrame:
+    """Give whole classes a new name, in their label and in their object ids.
+
+    A class renamed to an existing one is merged into it. Its objects stay apart from the others:
+    one whose id is taken gets the next free number.
+    """
+    unknown = sorted(set(names["class_label"]) - set(table["class_label"]))
+    if unknown:
+        raise DataContractError(f"renamed classes not in the table: {unknown[:3]}")
+    out = table.copy()
+    teams = team_numbers(out["image_path"])
+    for old, new in zip(names["class_label"], names["new_label"], strict=True):
+        listed = out["class_label"] == old
+        out.loc[listed, "class_label"] = new
+        for old_id in sorted(out.loc[listed, "instance_id"].unique()):
+            same_object = out["instance_id"] == old_id
+            new_id = old_id.replace(f"_{old}_", f"_{new}_")
+            if new_id != old_id and (out["instance_id"] == new_id).any():
+                new_id = _next_object(out["instance_id"], teams[same_object].iloc[0], new)
+            out.loc[same_object, "instance_id"] = new_id
+    return out
 
 
 def apply_captions(table: pd.DataFrame, captions: pd.DataFrame) -> pd.DataFrame:

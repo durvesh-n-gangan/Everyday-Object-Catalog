@@ -394,6 +394,7 @@ Everyday-Object-Catalog/
 │   │   ├── instance_overrides.csv  #   object groupings fixed by review (reviewer, date)
 │   │   ├── excluded_images.csv     #   the 3 photos v1 leaves out of training, with reasons
 │   │   ├── v2_attributes.csv       #   wrong colors and materials, replaced from v2 on
+│   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers)
 │   │   ├── v2_captions.csv         #   captions that described another photo, replaced from v2 on
 │   │   └── v2_corrections.csv      #   label corrections, applied from v2 on
 │   └── processed/
@@ -712,7 +713,7 @@ flowchart LR
       - `team14_slippers (61)` is a flip-flop, so it becomes `footwear_flip_flops`.
       - `Team15_bottle_42` (the same shaker as 41 and 43–45) and `team3_comb_020` (the same hairbrush as 16–19) keep their labels, as their neighbors do. `personal_care_comb` covers hairbrushes.
       - Wrong labels found during the review go in the same file. A photo that fits no class gets `leave_out` as its class, and v2 drops it: so far `Team16_plate51`, `52` and `56`, which show bowls.
-      - `team8_shoes_046` to `055` become `footwear_sneakers` (24 Dec 2026): they show the same shoes as Team 8's sneakers, and one shoe under two classes could land on both sides of the split. `footwear_shoes` keeps only Team 12's three formal shoes.
+      - `team8_shoes_046` to `055` show the same shoes as Team 8's sneakers. All sneakers and shoes are one class, `footwear_shoes`, in v2 (24 Dec 2026), so one shoe cannot sit under two classes.
     - **Team16 done (23 Dec 2026):** 597 photos in 183 groups are recorded in `instance_overrides.csv`. AI agents suggested the groups, a second one checked them, and Durvesh confirmed them. Near-identical designs share a group, so that they cannot land on both sides of the split.
     - **Not done:** the other 18 teams have AI-suggested groups but no human review, and no v2 was released.
     - **Gate:** `objsearch review status` reports 100% of Team16 photos and 6.1% of block-of-5 rows reviewed, with 103 classes short of verified objects.

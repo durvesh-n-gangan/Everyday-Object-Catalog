@@ -15,6 +15,7 @@ from object_search.data.contracts import DataContractError, check_clean_table
 from object_search.data.corrections import (
     ATTRIBUTE_COLUMNS,
     CAPTION_COLUMNS,
+    CLASS_NAME_COLUMNS,
     CORRECTION_COLUMNS,
     LEAVE_OUT,
     apply_attributes,
@@ -22,7 +23,9 @@ from object_search.data.corrections import (
     apply_corrections,
     load_attributes,
     load_captions,
+    load_class_names,
     load_corrections,
+    rename_classes,
 )
 from object_search.data.label_space import load_table, parse_attributes
 from object_search.data.pipeline import clean_v1, corrected_table
@@ -147,6 +150,47 @@ def test_captions_must_be_short_sentences_for_known_photos(tmp_path: Path) -> No
         apply_captions(training_table(), unknown)
 
 
+def test_renaming_a_class_changes_its_label_and_object_ids_only(tmp_path: Path) -> None:
+    table = flagged_table()
+    path = tmp_path / "v2_class_names.csv"
+    pd.testing.assert_frame_equal(rename_classes(table, load_class_names(path)), table)  # no file
+    path.write_text("class_label,new_label\nkitchen_jug,kitchen_pitcher\n")
+
+    out = rename_classes(table, load_class_names(path))
+
+    jugs = table["class_label"] == "kitchen_jug"
+    assert set(out.loc[jugs, "class_label"]) == {"kitchen_pitcher"}
+    assert not out["instance_id"].str.contains("kitchen_jug").any()
+    assert out["instance_id"].nunique() == table["instance_id"].nunique()
+    check_clean_table(out, ("train", "val"))
+    same = [column for column in table if column not in ("class_label", "instance_id")]
+    pd.testing.assert_frame_equal(out[same], table[same])
+    pd.testing.assert_frame_equal(out[~jugs], table[~jugs])
+
+
+def class_names(old: str, new: str) -> pd.DataFrame:
+    return pd.DataFrame([(old, new)], columns=list(CLASS_NAME_COLUMNS))
+
+
+def test_merging_a_class_into_another_keeps_every_object_apart() -> None:
+    table = training_table()  # both classes have the object numbers 01, 02, ...
+
+    out = rename_classes(table, class_names("kitchen_jug", "tableware_mug"))
+
+    assert set(out["class_label"]) == set(table["class_label"]) - {"kitchen_jug"}
+    assert not out["instance_id"].str.contains("kitchen_jug").any()
+    pairs = set(zip(table["instance_id"], out["instance_id"], strict=True))
+    assert len(pairs) == table["instance_id"].nunique() == out["instance_id"].nunique()
+    others = table["class_label"] != "kitchen_jug"
+    pd.testing.assert_frame_equal(out[others], table[others])
+    check_clean_table(out, ("train", "val"))
+
+
+def test_renaming_needs_a_known_class() -> None:
+    with pytest.raises(DataContractError, match="not in the table"):
+        rename_classes(training_table(), class_names("no_such", "new"))
+
+
 def test_new_attributes_replace_only_the_filled_cells(tmp_path: Path) -> None:
     table = flagged_table()
     path = tmp_path / "v2_attributes.csv"
@@ -203,7 +247,10 @@ def test_real_corrections_settle_all_excluded_photos(repo_root: Path) -> None:
     assert {f"images/Team16_plate{n}.jpg" for n in (51, 52, 56)} <= left_out  # bowls
     assert set(v1["image_path"]) - set(v2["image_path"]) == left_out
     assert set(v2["image_path"]) <= set(v1["image_path"])
-    before = v1.set_index("image_path").loc[now.index, "class_label"]
+    names = load_class_names(repo_root / "data/reference/v2_class_names.csv")
+    renamed = dict(zip(names["class_label"], names["new_label"], strict=True))
+    assert not set(renamed) & set(v2["class_label"])
+    before = v1.set_index("image_path").loc[now.index, "class_label"].replace(renamed)
     assert set(now.index[before != now["class_label"]]) <= set(relabeled.index)
 
 

@@ -394,7 +394,7 @@ Everyday-Object-Catalog/
 │   │   ├── instance_overrides.csv  #   object groupings fixed by review (reviewer, date)
 │   │   ├── excluded_images.csv     #   the 3 photos v1 leaves out of training, with reasons
 │   │   ├── v2_attributes.csv       #   wrong colors and materials, replaced from v2 on
-│   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers)
+│   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers, cricket bats)
 │   │   ├── v2_captions.csv         #   captions that described another photo, replaced from v2 on
 │   │   └── v2_corrections.csv      #   label corrections, applied from v2 on
 │   └── processed/

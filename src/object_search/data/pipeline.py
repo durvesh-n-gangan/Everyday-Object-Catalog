@@ -20,7 +20,17 @@ from object_search.data.attributes import (
 from object_search.data.audit import build_audit
 from object_search.data.captions import fill_captions
 from object_search.data.contracts import check_clean_table
-from object_search.data.corrections import CORRECTIONS_FILE, apply_corrections, load_corrections
+from object_search.data.corrections import (
+    ATTRIBUTES_FILE,
+    CAPTIONS_FILE,
+    CORRECTIONS_FILE,
+    apply_attributes,
+    apply_captions,
+    apply_corrections,
+    load_attributes,
+    load_captions,
+    load_corrections,
+)
 from object_search.data.dedupe import (
     QuarantineEntry,
     drop_removed_rows,
@@ -81,8 +91,14 @@ def clean_v1(root: Path) -> CleanResult:
 
 
 def corrected_table(root: Path, v1: pd.DataFrame) -> pd.DataFrame:
-    """The table v2 and its review start from: v1 with the label corrections applied."""
-    return apply_corrections(v1, load_corrections(root / REFERENCE_DIR / CORRECTIONS_FILE))
+    """The table v2 and its review start from: v1 with captions, attributes and labels corrected.
+
+    Labels come last: a photo that changes class gets its caption rebuilt from its attributes.
+    """
+    reference = root / REFERENCE_DIR
+    recaptioned = apply_captions(v1, load_captions(reference / CAPTIONS_FILE))
+    described = apply_attributes(recaptioned, load_attributes(reference / ATTRIBUTES_FILE))
+    return apply_corrections(described, load_corrections(reference / CORRECTIONS_FILE))
 
 
 def table_to_csv(table: pd.DataFrame) -> str:

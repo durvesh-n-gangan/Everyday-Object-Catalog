@@ -4,6 +4,9 @@ v1 is frozen because the saved models and reported results rest on it, so photos
 mislabeled are corrected here and not in the tables v1 is built from. Listing a photo settles
 its class: it is no longer flagged for review, and training stops excluding it. A photo that
 fits no class is listed with `leave_out` as its class, and v2 does not contain it.
+
+Captions that describe another photo are replaced the same way, from `v2_captions.csv`, and so are
+wrong colors and materials, from `v2_attributes.csv`.
 """
 
 from __future__ import annotations
@@ -12,25 +15,86 @@ from pathlib import Path
 
 import pandas as pd
 
+from object_search.data.attributes import SCHEMA_KEYS, attribute_vocabulary
 from object_search.data.captions import synthesize_caption
 from object_search.data.contracts import DataContractError, team_numbers
 
 CORRECTIONS_FILE = "v2_corrections.csv"
 CORRECTION_COLUMNS = ("image_path", "class_label", "note")
+CAPTIONS_FILE = "v2_captions.csv"
+CAPTION_COLUMNS = ("image_path", "caption")
+CAPTION_WORDS = range(5, 13)
+ATTRIBUTES_FILE = "v2_attributes.csv"
+ATTRIBUTE_COLUMNS = ("image_path", "color", "material")  # an empty cell keeps the old value
 LEAVE_OUT = "leave_out"  # in place of a class: the photo fits none
 
 
 def load_corrections(path: Path) -> pd.DataFrame:
     """Read and validate the corrections (an empty table if the file is absent)."""
+    return _load(path, CORRECTION_COLUMNS)
+
+
+def load_captions(path: Path) -> pd.DataFrame:
+    """Read and validate the corrected captions (an empty table if the file is absent)."""
+    captions = _load(path, CAPTION_COLUMNS)
+    words = captions["caption"].str.split().map(len)
+    wrong = captions["image_path"][~words.isin(CAPTION_WORDS)]
+    if not wrong.empty:
+        raise DataContractError(
+            f"{path.name}: captions must have {CAPTION_WORDS[0]}-{CAPTION_WORDS[-1]} words, "
+            f"see {list(wrong[:3])}"
+        )
+    return captions
+
+
+def load_attributes(path: Path) -> pd.DataFrame:
+    """Read and validate the corrected colors and materials (an empty table if absent)."""
+    return _load(path, ATTRIBUTE_COLUMNS)
+
+
+def _load(path: Path, columns: tuple[str, ...]) -> pd.DataFrame:
     if not path.is_file():
-        return pd.DataFrame(columns=list(CORRECTION_COLUMNS))
-    corrections = pd.read_csv(path, dtype=str, keep_default_na=False)
-    if tuple(corrections.columns) != CORRECTION_COLUMNS:
-        raise DataContractError(f"{path.name} columns must be {CORRECTION_COLUMNS}")
-    repeated = corrections["image_path"][corrections["image_path"].duplicated()]
+        return pd.DataFrame(columns=list(columns), dtype=str)
+    listed = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if tuple(listed.columns) != columns:
+        raise DataContractError(f"{path.name} columns must be {columns}")
+    repeated = listed["image_path"][listed["image_path"].duplicated()]
     if not repeated.empty:
         raise DataContractError(f"{path.name} lists {list(repeated[:3])} more than once")
-    return corrections
+    return listed
+
+
+def apply_captions(table: pd.DataFrame, captions: pd.DataFrame) -> pd.DataFrame:
+    """Replace the listed photos' captions and mark them as corrected."""
+    unknown = sorted(set(captions["image_path"]) - set(table["image_path"]))
+    if unknown:
+        raise DataContractError(f"captions name photos not in the table: {unknown[:3]}")
+    new = dict(zip(captions["image_path"], captions["caption"], strict=True))
+    listed = table["image_path"].isin(new)
+    out = table.copy()
+    out.loc[listed, "caption"] = out.loc[listed, "image_path"].map(new)
+    out.loc[listed, "caption_source"] = "corrected"
+    return out
+
+
+def apply_attributes(table: pd.DataFrame, attributes: pd.DataFrame) -> pd.DataFrame:
+    """Replace the listed photos' color and material; only values already in use are allowed."""
+    unknown = sorted(set(attributes["image_path"]) - set(table["image_path"]))
+    if unknown:
+        raise DataContractError(f"attributes name photos not in the table: {unknown[:3]}")
+    groups = [column for column in ATTRIBUTE_COLUMNS if column in SCHEMA_KEYS]
+    vocabulary = attribute_vocabulary(table["attributes"])
+    for group in groups:
+        new_values = sorted(set(attributes[group]) - {"", *vocabulary[group]})
+        if new_values:
+            raise DataContractError(f"{group} values not in the table: {new_values[:3]}")
+    out = table.set_index("image_path")
+    for row in attributes.to_dict("records"):
+        path = row["image_path"]
+        values = dict(pair.split(":", 1) for pair in out.loc[path, "attributes"].split(";"))
+        values |= {group: row[group] for group in groups if row[group]}
+        out.loc[path, "attributes"] = ";".join(f"{key}:{values[key]}" for key in SCHEMA_KEYS)
+    return out.reset_index()[list(table.columns)]
 
 
 def apply_corrections(table: pd.DataFrame, corrections: pd.DataFrame) -> pd.DataFrame:

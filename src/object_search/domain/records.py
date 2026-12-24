@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 
 SPLITS = frozenset({"train", "val", "test"})
-CAPTION_SOURCES = frozenset({"original", "derived"})
+CAPTION_SOURCES = frozenset({"original", "derived", "corrected"})
 FLAG_COLUMNS = ("off_pool", "needs_review")
 
 # Columns that may be empty in the spreadsheet, and what an empty cell becomes.

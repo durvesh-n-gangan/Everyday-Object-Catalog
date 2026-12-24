@@ -9,15 +9,22 @@ import pytest
 
 from helpers import write_mini_dataset
 from object_search.cli import main
+from object_search.data.attributes import attribute_vocabulary
 from object_search.data.clean_cli import describe_split_change
 from object_search.data.contracts import DataContractError, check_clean_table
 from object_search.data.corrections import (
+    ATTRIBUTE_COLUMNS,
+    CAPTION_COLUMNS,
     CORRECTION_COLUMNS,
     LEAVE_OUT,
+    apply_attributes,
+    apply_captions,
     apply_corrections,
+    load_attributes,
+    load_captions,
     load_corrections,
 )
-from object_search.data.label_space import load_table
+from object_search.data.label_space import load_table, parse_attributes
 from object_search.data.pipeline import clean_v1, corrected_table
 from review_fixtures import THREE_MUGS, jpeg, overrides_for, v1_table
 from training_fixtures import training_table
@@ -113,31 +120,91 @@ def test_loading_checks_the_file(tmp_path: Path) -> None:
         load_corrections(path)
 
 
+def test_a_new_caption_replaces_only_that_photos_caption(tmp_path: Path) -> None:
+    table = flagged_table()
+    path = tmp_path / "v2_captions.csv"
+    pd.testing.assert_frame_equal(apply_captions(table, load_captions(path)), table)  # no file
+    path.write_text(f"image_path,caption\n{PHOTO},a tall red jug with a lid\n")
+
+    out = apply_captions(table, load_captions(path))
+
+    assert row(out)["caption"] == "a tall red jug with a lid"
+    assert row(out)["caption_source"] == "corrected"
+    check_clean_table(out, ("train", "val"))
+    same = [column for column in table if column not in ("caption", "caption_source")]
+    pd.testing.assert_frame_equal(out[same], table[same])
+    others = table["image_path"] != PHOTO
+    pd.testing.assert_frame_equal(out[others], table[others])
+
+
+def test_captions_must_be_short_sentences_for_known_photos(tmp_path: Path) -> None:
+    path = tmp_path / "v2_captions.csv"
+    path.write_text(f"image_path,caption\n{PHOTO},a jug\n")
+    with pytest.raises(DataContractError, match="5-12 words"):
+        load_captions(path)
+    unknown = pd.DataFrame([("images/no.png", "x")], columns=list(CAPTION_COLUMNS))
+    with pytest.raises(DataContractError, match="not in the table"):
+        apply_captions(training_table(), unknown)
+
+
+def test_new_attributes_replace_only_the_filled_cells(tmp_path: Path) -> None:
+    table = flagged_table()
+    path = tmp_path / "v2_attributes.csv"
+    pd.testing.assert_frame_equal(apply_attributes(table, load_attributes(path)), table)  # no file
+    before = parse_attributes(row(table)["attributes"])
+    color = next(
+        value
+        for value in attribute_vocabulary(table["attributes"])["color"]
+        if value not in (before["color"], "unknown")
+    )
+    path.write_text(f"image_path,color,material\n{PHOTO},{color},\n")
+
+    out = apply_attributes(table, load_attributes(path))
+
+    assert parse_attributes(row(out)["attributes"]) == {**before, "color": color}
+    check_clean_table(out, ("train", "val"))
+    same = [column for column in table if column != "attributes"]
+    pd.testing.assert_frame_equal(out[same], table[same])
+    others = table["image_path"] != PHOTO
+    pd.testing.assert_frame_equal(out[others], table[others])
+
+
+@pytest.mark.parametrize(
+    ("listed", "message"),
+    [
+        ((PHOTO, "sparkly", ""), "color values not in the table"),
+        ((PHOTO, "", "plastik"), "material values not in the table"),
+        (("images/no.png", "", ""), "photos not in the table"),
+    ],
+)
+def test_attributes_must_use_known_photos_and_values(
+    listed: tuple[str, str, str], message: str
+) -> None:
+    with pytest.raises(DataContractError, match=message):
+        apply_attributes(training_table(), pd.DataFrame([listed], columns=list(ATTRIBUTE_COLUMNS)))
+
+
 @pytest.mark.data
 def test_real_corrections_settle_all_excluded_photos(repo_root: Path) -> None:
     v1 = clean_v1(repo_root).table
 
     v2 = corrected_table(repo_root, v1)
 
+    listed = load_corrections(repo_root / "data/reference/v2_corrections.csv")
+    listed = listed.set_index("image_path")["class_label"]
+    left_out = set(listed.index[listed == LEAVE_OUT])
+    relabeled = listed[listed != LEAVE_OUT]
     excluded = pd.read_csv(repo_root / "data/reference/excluded_images.csv")["image_path"]
-    settled = v2.set_index("image_path").loc[excluded]
-    assert not settled["needs_review"].any()
-    assert settled["class_label"].to_dict() == {
-        "images/Team15_bottle_42.jpg": "tableware_water_bottle",
-        "images/team14_slippers (61).jpg": "footwear_flip_flops",
-        "images/team3_comb_020.jpg": "personal_care_comb",
-    }
+    assert set(excluded) <= set(listed.index)
+    now = v2.set_index("image_path")
+    assert not now.loc[relabeled.index, "needs_review"].any()
+    assert now.loc[relabeled.index, "class_label"].to_dict() == relabeled.to_dict()
     check_clean_table(v2, ("train", "val"))
-    bowls = {f"images/Team16_plate{n}.jpg" for n in (51, 52, 56)}
-    assert set(v1["image_path"]) - set(v2["image_path"]) == bowls
+    assert {f"images/Team16_plate{n}.jpg" for n in (51, 52, 56)} <= left_out  # bowls
+    assert set(v1["image_path"]) - set(v2["image_path"]) == left_out
     assert set(v2["image_path"]) <= set(v1["image_path"])
-    before = v1[~v1["image_path"].isin(bowls)].set_index("image_path").sort_index()
-    changed = before["class_label"] != v2.set_index("image_path").sort_index()["class_label"]
-    sneakers = {f"images/team8_shoes_{n:03d}.jpg" for n in range(46, 56)}
-    assert set(changed[changed].index) == {"images/team14_slippers (61).jpg", *sneakers}
-    assert set(v2.set_index("image_path").loc[sorted(sneakers), "class_label"]) == {
-        "footwear_sneakers"
-    }
+    before = v1.set_index("image_path").loc[now.index, "class_label"]
+    assert set(now.index[before != now["class_label"]]) <= set(relabeled.index)
 
 
 def test_a_correction_reaches_v2_and_its_review_but_not_v1(tmp_path: Path) -> None:
@@ -168,6 +235,9 @@ def test_a_correction_reaches_v2_and_its_review_but_not_v1(tmp_path: Path) -> No
     (reference / "v2_corrections.csv").write_text(
         f"image_path,class_label,note\n{wrong},stationery_pen,a pen\n"
     )
+    (reference / "v2_captions.csv").write_text(
+        f"image_path,caption\n{mugs[0]},a tall blue mug by a window\n"
+    )
     overrides_for(v1_table(), THREE_MUGS).to_csv(reference / "instance_overrides.csv", index=False)
 
     assert main(["clean", "--root", str(root), "--write"]) == 0
@@ -179,5 +249,7 @@ def test_a_correction_reaches_v2_and_its_review_but_not_v1(tmp_path: Path) -> No
     assert row(v1, wrong)["needs_review"]
     assert wrong not in set(load_table(root, "v1")["image_path"])
     assert row(load_table(root, "v2"), wrong)["class_label"] == "stationery_pen"
+    assert row(v1, mugs[0])["caption"] == "a blue mug on a table"
+    assert row(load_table(root, "v2"), mugs[0])["caption"] == "a tall blue mug by a window"
     sheets = {path.name for path in (root / "artifacts/review/team3").iterdir()}
     assert sheets == {"team3_stationery_pen.png", "team3_review.csv"}

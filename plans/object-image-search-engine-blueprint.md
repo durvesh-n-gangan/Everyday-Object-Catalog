@@ -196,7 +196,7 @@ erDiagram
         string instance_id FK
         string raw_class_label FK
         string caption "5-12 words target"
-        string caption_source "original or derived"
+        string caption_source "original, derived or corrected"
         string original_image_id "per-photo id from the team"
         string extra_attributes "off-schema keys"
         bool needs_review
@@ -393,6 +393,8 @@ Everyday-Object-Catalog/
 │   │   ├── image_class_overrides.csv  # per-photo class for the 5 split raw labels
 │   │   ├── instance_overrides.csv  #   object groupings fixed by review (reviewer, date)
 │   │   ├── excluded_images.csv     #   the 3 photos v1 leaves out of training, with reasons
+│   │   ├── v2_attributes.csv       #   wrong colors and materials, replaced from v2 on
+│   │   ├── v2_captions.csv         #   captions that described another photo, replaced from v2 on
 │   │   └── v2_corrections.csv      #   label corrections, applied from v2 on
 │   └── processed/
 │       ├── v1/                     # frozen: today's 80/20 split (golden tests, old checkpoints)

@@ -394,7 +394,7 @@ Everyday-Object-Catalog/
 │   │   ├── instance_overrides.csv  #   object groupings fixed by review (reviewer, date)
 │   │   ├── excluded_images.csv     #   the 3 photos v1 leaves out of training, with reasons
 │   │   ├── v2_attributes.csv       #   wrong colors and materials, replaced from v2 on
-│   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers)
+│   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers, cricket bats)
 │   │   ├── v2_captions.csv         #   captions that described another photo, replaced from v2 on
 │   │   └── v2_corrections.csv      #   label corrections, applied from v2 on
 │   └── processed/
@@ -683,7 +683,7 @@ flowchart LR
       - val and test come only from verified objects;
       - every Team16 class gets a test, a val and a train object;
       - every class with ≥ 3 objects gets one test and one val object.
-    - **Gate:** `objsearch clean --version v2` refuses until the S6 gate is met. Objects are named `Team<N>_<class>_obj-<name>`.
+    - **Gate:** `objsearch clean --version v2` refuses until the S6 gate is met. Every object, reviewed or not, is named `Team<N>_<class>_<nn>`; the reviewer's names in the overrides file say which photos belong together, and a number in them sets the order.
     - **Hardening after the code review:**
       - The gate also requires 3 verified Team16 objects in every Team16 class, matching `split_v2`.
       - An object containing a `needs_review` photo is never verified, so it stays in train.
@@ -712,11 +712,12 @@ flowchart LR
     - **Label corrections (23 Dec 2026):** the 3 excluded photos were compared with their neighbors and are settled for v2 in `data/reference/v2_corrections.csv`. v1 is unchanged and still leaves them out.
       - `team14_slippers (61)` is a flip-flop, so it becomes `footwear_flip_flops`.
       - `Team15_bottle_42` (the same shaker as 41 and 43–45) and `team3_comb_020` (the same hairbrush as 16–19) keep their labels, as their neighbors do. `personal_care_comb` covers hairbrushes.
-      - Wrong labels found during the review go in the same file. A photo that fits no class gets `leave_out` as its class, and v2 drops it: so far `Team16_plate51`, `52` and `56`, which show bowls.
+      - Wrong labels found during the review go in the same file. A photo that fits no class gets `leave_out` as its class, and v2 drops it: so far `Team16_plate51`, `52` and `56`, which show bowls, `Team16_wrist_watch1` (two watches in one photo), `Team16_plate36` (four plates in four colors) and `Team16_earphones45` and `47` (at the user's choice).
       - `team8_shoes_046` to `055` show the same shoes as Team 8's sneakers. All sneakers and shoes are one class, `footwear_shoes`, in v2 (24 Dec 2026), so one shoe cannot sit under two classes.
-    - **Team16 done (23 Dec 2026):** 597 photos in 183 groups are recorded in `instance_overrides.csv`. AI agents suggested the groups, a second one checked them, and Durvesh confirmed them. Near-identical designs share a group, so that they cannot land on both sides of the split.
-    - **Not done:** the other 18 teams have AI-suggested groups but no human review, and no v2 was released.
-    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 6.1% of block-of-5 rows reviewed, with 103 classes short of verified objects.
+    - **Team16 done (25 Dec 2026):** 593 photos in 254 groups are recorded in `instance_overrides.csv`, in place of the 183 groups of 23 Dec. Another color, print or shape is another object. AI agents suggested the groups, and an independent one, given only the photos and the rules, checked them and made 9 splits and 1 join. Durvesh accepted its answers as final without viewing each group, and the `note` column says so. The photos are 96x96 pixels, so a few splits rest on small details.
+    - **Teams 1, 3, 5, 8, 9, 10, 11 and 13 done (25 Dec 2026):** recorded the same way, one independent AI agent per team, accepted as final by Durvesh without viewing each group. 45 photos are left out and 29 more changed class. Groups of a product that another team also has are not recorded, so they stay in training.
+    - **Not done:** the other 10 teams (12, 14, 15, 17, 18, 20, 22, 23, 24, 25) have AI-suggested groups that are not recorded, and no v2 was released.
+    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 45.2% of block-of-5 rows reviewed (80% needed), with 72 classes short of verified objects.
     - **Unchanged:** every reported number (85.3%, 0.751, …) still rests on v1.
 - [x] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
   - *Context brief:* the logic is in notebook cells B1–B4 and C1. It needs S2's contract for the loader and S3's macro-F1 for model selection.

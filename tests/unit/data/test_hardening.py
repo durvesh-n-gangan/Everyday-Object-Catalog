@@ -28,10 +28,11 @@ def test_a_photo_flagged_for_review_keeps_its_object_unverified() -> None:
     table = v1_table()
     table.loc[0, "needs_review"] = True  # photo 1 belongs to the blue-diamond mug
 
-    _, verified = apply_instance_overrides(table, overrides_for(table, THREE_MUGS))
+    regrouped, verified = apply_instance_overrides(table, overrides_for(table, THREE_MUGS))
 
-    assert "Team16_tableware_mug_obj-blue-diamond" not in verified
-    assert "Team16_tableware_mug_obj-steel" in verified
+    ids = regrouped["instance_id"]
+    assert ids[0] not in verified
+    assert set(ids[ids != ids[0]]) == verified
 
 
 def test_review_sheets_refuse_to_overwrite_a_filled_template(tmp_path: Path) -> None:

@@ -18,7 +18,7 @@ import pandas as pd
 from PIL import Image, ImageDraw
 
 from object_search.data.contracts import DataContractError, check_clean_table, team_numbers
-from object_search.data.instances import file_number
+from object_search.data.instances import check_instance_names, file_number, uniform_names
 from object_search.data.split import COVER_TEAM, MIN_COVER_OBJECTS
 
 OVERRIDE_COLUMNS = ("image_path", "object", "reviewer", "reviewed_on", "note")
@@ -146,7 +146,11 @@ def _validate_overrides(overrides: pd.DataFrame, name: str) -> None:
 def apply_instance_overrides(
     table: pd.DataFrame, overrides: pd.DataFrame
 ) -> tuple[pd.DataFrame, frozenset[str]]:
-    """Regroup reviewed photos into named objects; return the table and the verified objects."""
+    """Regroup reviewed photos into objects; return the table and the verified objects.
+
+    The reviewer's object names say which photos belong together, and a number in them sets the
+    order. Every object, reviewed or not, then gets its id in the one format `Team<N>_<class>_<nn>`.
+    """
     unknown = set(overrides["image_path"]) - set(table["image_path"])
     if unknown:
         raise DataContractError(f"overrides name photos not in the table: {sorted(unknown)[:3]}")
@@ -154,6 +158,7 @@ def apply_instance_overrides(
     reviewed = table["image_path"].isin(names)
     teams = team_numbers(table["image_path"])
     out = table.copy()
+    # "obj-" keeps a reviewed group apart from an unreviewed one until both are renumbered
     out.loc[reviewed, "instance_id"] = [
         f"Team{team}_{class_label}_obj-{names[path]}"
         for path, team, class_label in zip(
@@ -164,6 +169,7 @@ def apply_instance_overrides(
         )
     ]
     out.loc[reviewed, "instance_id_source"] = OVERRIDE_SOURCE
+    out["instance_id"] = out["instance_id"].map(uniform_names(out))
     by_object = out.groupby("instance_id")
     fully_reviewed = by_object["instance_id_source"].agg(
         lambda sources: (sources == OVERRIDE_SOURCE).all()
@@ -242,6 +248,7 @@ def review_status(v1_table: pd.DataFrame, overrides: pd.DataFrame) -> ReviewStat
 
 def check_v2_table(table: pd.DataFrame) -> None:
     check_clean_table(table, ("train", "val", "test"))
+    check_instance_names(table)
 
 
 def _share(selected: pd.Series, within: pd.Series) -> float:

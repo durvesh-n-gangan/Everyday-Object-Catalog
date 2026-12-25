@@ -16,6 +16,7 @@ from object_search.data.dedupe import (
     read_quarantine_log,
     write_quarantine_log,
 )
+from object_search.data.instances import photo_ids
 from object_search.data.pipeline import (
     IMAGE_DIR,
     QUARANTINE_DIR,
@@ -124,6 +125,8 @@ def _release_v2(root: Path, result: CleanResult, output: Path | None, write: boo
     if write:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "clean.csv").write_text(table_to_csv(table), encoding="utf-8", newline="\n")
+        photos = table[["image_path", "instance_id"]].assign(photo_id=photo_ids(table))
+        (out_dir / "photo_ids.csv").write_text(table_to_csv(photos), encoding="utf-8", newline="\n")
         (out_dir / "split_change.md").write_text(change, encoding="utf-8", newline="\n")
         print(f"wrote {out_dir}")
     return 0

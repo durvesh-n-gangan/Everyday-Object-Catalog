@@ -10,6 +10,7 @@ import pytest
 from helpers import write_files, write_mini_dataset
 from object_search.cli import main
 from object_search.data.contracts import DataContractError
+from object_search.data.instances import check_instance_names, photo_ids
 from object_search.data.review import (
     apply_instance_overrides,
     contact_sheet,
@@ -88,13 +89,53 @@ def test_overrides_regroup_photos_and_only_fully_reviewed_objects_are_verified()
     regrouped, verified = apply_instance_overrides(table, partial)
 
     assert verified == {
-        "Team16_tableware_mug_obj-blue-diamond",
-        "Team16_tableware_mug_obj-steel",
-        "Team16_tableware_mug_obj-yellow",
+        "Team16_tableware_mug_01",
+        "Team16_tableware_mug_02",
+        "Team16_tableware_mug_03",
     }
-    assert "Team16_tableware_mug_03" in set(regrouped["instance_id"])  # photos 13-15, unreviewed
+    ids = regrouped.set_index("image_path")["instance_id"]
+    assert ids["images/Team16_mug13.jpg"] == "Team16_tableware_mug_04"  # 13-15, unreviewed
     with pytest.raises(DataContractError, match="not in the table"):
         apply_instance_overrides(table, overrides_for(table, {99: "x"}))
+
+
+def test_every_v2_id_has_the_one_format_and_the_grouping_stays_the_same() -> None:
+    table = pd.concat([v1_table(), v1_table(team="3", photos=10)], ignore_index=True)
+    table.loc[table["image_path"] == "images/Team16_mug6.jpg", "class_label"] = "tableware_cup"
+    table.loc[table["image_path"] == "images/Team16_mug6.jpg", "instance_id"] = "Team16_cup_9"
+    # the same number under two names must not become one object
+    names = {1: "mug-03", 2: "mug-03", 3: "cup-03", 4: "cup-03", 6: "mug-03"}
+
+    regrouped, _ = apply_instance_overrides(table, overrides_for(table, names))
+
+    check_instance_names(regrouped)
+    ids = regrouped.set_index("image_path")["instance_id"]
+    number = {n: ids[f"images/Team16_mug{n}.jpg"] for n in range(1, 16)}
+    assert number[1] == number[2] != number[3] == number[4]
+    assert number[6] == "Team16_tableware_cup_01"
+    assert number[5] not in {number[n] for n in range(1, 16) if n != 5}
+    assert ids.nunique() == 6 + 2  # Team16: mug-03, cup-03, 5, 6, 7-10, 11-15; then Team3
+
+
+def test_reviewed_objects_keep_the_number_the_reviewer_saw() -> None:
+    table = v1_table()
+    names = {1: "tableware-mug-02", 2: "tableware-mug-10", 3: "tableware-mug-01", 10: "steel"}
+
+    regrouped, _ = apply_instance_overrides(table, overrides_for(table, names))
+
+    ids = regrouped.set_index("image_path")["instance_id"]
+    assert ids["images/Team16_mug3.jpg"] == "Team16_tableware_mug_01"
+    assert ids["images/Team16_mug1.jpg"] == "Team16_tableware_mug_02"
+    assert ids["images/Team16_mug2.jpg"] == "Team16_tableware_mug_03"  # no gaps: 10 is the third
+    assert ids["images/Team16_mug10.jpg"] == "Team16_tableware_mug_04"  # no number, so after them
+
+
+def test_an_id_in_another_format_is_refused() -> None:
+    table = v1_table()
+    check_instance_names(table)
+    for wrong in ("Team16_tableware_mug_obj-steel", "Team3_tableware_mug_01", "Team16_mug_01"):
+        with pytest.raises(DataContractError, match="not Team<N>_<class>_<nn>"):
+            check_instance_names(table.assign(instance_id=wrong))
 
 
 def test_gate_needs_every_team16_photo_reviewed() -> None:
@@ -240,3 +281,23 @@ def test_v2_release_is_refused_until_the_gate_is_met_then_writes_a_test_split(
     v2 = pd.read_csv(root / "data/processed/v2/clean.csv")
     assert set(v2["split"]) == {"train", "val", "test"}
     assert "photos whose split changed" in (root / "data/processed/v2/split_change.md").read_text()
+
+    photos = pd.read_csv(root / "data/processed/v2/photo_ids.csv")
+    assert list(photos["image_path"]) == list(v2["image_path"])
+    assert photos["photo_id"].is_unique
+
+
+def test_photos_of_one_object_share_its_id_and_get_their_own_number() -> None:
+    table = pd.DataFrame(
+        {
+            "image_path": ["images/Team1_pen10.jpg", "images/Team1_pen2.jpg", "images/Team1_a.jpg"],
+            "instance_id": ["Team1_stationery_pen_01"] * 2 + ["Team1_stationery_pen_02"],
+        },
+        index=[5, 3, 9],
+    )
+
+    assert list(photo_ids(table)) == [
+        "Team1_stationery_pen_01_2",
+        "Team1_stationery_pen_01_1",
+        "Team1_stationery_pen_02_1",
+    ]

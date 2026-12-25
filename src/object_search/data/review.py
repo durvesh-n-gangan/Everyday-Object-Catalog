@@ -3,6 +3,9 @@
 A reviewer looks at one contact sheet per team and class, decides which photos show the same
 physical object, and records that in data/reference/instance_overrides.csv. Only objects whose
 every photo was reviewed count as verified, and only verified objects may go to val or test.
+
+Objects that another team photographed too are listed in data/reference/training_only.csv instead,
+in the same format: they get their own ids, but never count as verified, so no copy leaves train.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from object_search.data.split import COVER_TEAM, MIN_COVER_OBJECTS
 OVERRIDE_COLUMNS = ("image_path", "object", "reviewer", "reviewed_on", "note")
 OBJECT_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 OVERRIDE_SOURCE = "override"
+TRAINING_ONLY_SOURCE = "training_only"
 MIN_BLOCK_ROWS_VERIFIED = 0.80
 MIN_VERIFIED_OBJECTS = 2  # one for val, one for test
 CLASS_SIZE_NEEDING_TEST = 3
@@ -97,7 +101,10 @@ def write_review_sheets(
 
 
 def load_instance_overrides(path: Path) -> pd.DataFrame:
-    """Read and validate the reviewers' overrides (an empty table if the file is absent)."""
+    """Read and validate the reviewers' overrides, or the training-only photos.
+
+    Both files have the same columns; an absent file gives an empty table.
+    """
     if not path.is_file():
         return pd.DataFrame(columns=list(OVERRIDE_COLUMNS))
     overrides = pd.read_csv(path, dtype=str, keep_default_na=False)
@@ -144,17 +151,24 @@ def _validate_overrides(overrides: pd.DataFrame, name: str) -> None:
 
 
 def apply_instance_overrides(
-    table: pd.DataFrame, overrides: pd.DataFrame
+    table: pd.DataFrame, overrides: pd.DataFrame, training_only: pd.DataFrame | None = None
 ) -> tuple[pd.DataFrame, frozenset[str]]:
     """Regroup reviewed photos into objects; return the table and the verified objects.
 
     The reviewer's object names say which photos belong together, and a number in them sets the
     order. Every object, reviewed or not, then gets its id in the one format `Team<N>_<class>_<nn>`.
+    An object with a `training_only` photo is grouped the same way, but is never verified.
     """
-    unknown = set(overrides["image_path"]) - set(table["image_path"])
+    names = dict(zip(overrides["image_path"], overrides["object"], strict=True))
+    held = {}
+    if training_only is not None:
+        held = dict(zip(training_only["image_path"], training_only["object"], strict=True))
+    if both := set(names) & set(held):
+        raise DataContractError(f"photos are both reviewed and training only: {sorted(both)[:3]}")
+    names |= held
+    unknown = set(names) - set(table["image_path"])
     if unknown:
         raise DataContractError(f"overrides name photos not in the table: {sorted(unknown)[:3]}")
-    names = dict(zip(overrides["image_path"], overrides["object"], strict=True))
     reviewed = table["image_path"].isin(names)
     teams = team_numbers(table["image_path"])
     out = table.copy()
@@ -169,6 +183,7 @@ def apply_instance_overrides(
         )
     ]
     out.loc[reviewed, "instance_id_source"] = OVERRIDE_SOURCE
+    out.loc[table["image_path"].isin(held), "instance_id_source"] = TRAINING_ONLY_SOURCE
     out["instance_id"] = out["instance_id"].map(uniform_names(out))
     by_object = out.groupby("instance_id")
     fully_reviewed = by_object["instance_id_source"].agg(
@@ -221,11 +236,14 @@ class ReviewStatus:
         return not self.problems
 
 
-def review_status(v1_table: pd.DataFrame, overrides: pd.DataFrame) -> ReviewStatus:
+def review_status(
+    v1_table: pd.DataFrame, overrides: pd.DataFrame, training_only: pd.DataFrame | None = None
+) -> ReviewStatus:
+    """Progress against the S6 gate; training-only photos do not count as reviewed."""
     reviewed = v1_table["image_path"].isin(set(overrides["image_path"]))
     team_rows = team_numbers(v1_table["image_path"]) == COVER_TEAM
     block_rows = v1_table["instance_id_source"] == "derived_block5"
-    regrouped, verified = apply_instance_overrides(v1_table, overrides)
+    regrouped, verified = apply_instance_overrides(v1_table, overrides, training_only)
     short, short_of_team = [], []
     team_prefix = f"Team{COVER_TEAM}_"
     for class_label, group in regrouped.groupby("class_label"):

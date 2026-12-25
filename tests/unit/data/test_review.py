@@ -254,6 +254,55 @@ def mini_repo(tmp_path: Path) -> Path:
     return write_mini_dataset(tmp_path, rows, images, reference={"class_mapping.csv": mapping})
 
 
+def test_training_only_objects_get_their_own_id_but_are_never_verified() -> None:
+    table = v1_table()
+    reviewed = overrides_for(table, {n: THREE_MUGS[n] for n in range(1, 11)})
+    # 11 and 15 are one mug and 12-14 another, although the blocks of 5 put all five together
+    held = overrides_for(table, {11: "red", 12: "green", 13: "green", 14: "green", 15: "red"})
+
+    regrouped, verified = apply_instance_overrides(table, reviewed, held)
+
+    check_instance_names(regrouped)
+    ids = regrouped.set_index("image_path")["instance_id"]
+    number = {n: ids[f"images/Team16_mug{n}.jpg"] for n in range(1, 16)}
+    assert number[11] == number[15] != number[12] == number[13] == number[14]
+    assert verified == {number[n] for n in range(1, 11)}
+    assert review_status(table, reviewed, held).team_photos_reviewed == pytest.approx(10 / 15)
+
+
+def test_a_training_only_photo_keeps_its_whole_object_in_training() -> None:
+    table = v1_table()
+    reviewed = overrides_for(table, {1: "blue", 2: "blue"})
+
+    _, verified = apply_instance_overrides(table, reviewed, overrides_for(table, {3: "blue"}))
+
+    assert verified == frozenset()
+
+
+def test_training_only_photos_must_exist_and_not_be_reviewed_too() -> None:
+    table = v1_table()
+    reviewed = overrides_for(table, {1: "blue"})
+
+    with pytest.raises(DataContractError, match="both"):
+        apply_instance_overrides(table, reviewed, reviewed)
+    with pytest.raises(DataContractError, match="not in the table"):
+        apply_instance_overrides(table, reviewed, overrides_for(table, {99: "x"}))
+
+
+def test_release_and_status_read_the_training_only_file(tmp_path: Path) -> None:
+    root = mini_repo(tmp_path)
+    reference = root / "data/reference"
+    overrides_for(v1_table(), THREE_MUGS).to_csv(reference / "instance_overrides.csv", index=False)
+    pd.DataFrame(
+        [("images/Team16_mug1.jpg", "steel", "D", "2026-12-25", "")],
+        columns=HEADER.strip().split(","),
+    ).to_csv(reference / "training_only.csv", index=False)
+
+    # the photo is in both files, which both commands must refuse
+    assert main(["clean", "--root", str(root), "--version", "v2"]) == 2
+    assert main(["review", "status", "--root", str(root)]) == 2
+
+
 def test_review_cli_writes_sheets_and_reports_the_gate(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

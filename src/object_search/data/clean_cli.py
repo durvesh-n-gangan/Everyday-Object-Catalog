@@ -35,7 +35,7 @@ from object_search.data.review import (
     load_instance_overrides,
     review_status,
 )
-from object_search.data.review_cli import OVERRIDES_FILE
+from object_search.data.review_cli import OVERRIDES_FILE, TRAINING_ONLY_FILE
 from object_search.data.split import split_v2
 
 V2_OUTPUT_DIR = Path("data") / "processed" / "v2"
@@ -110,14 +110,15 @@ def _release_v2(root: Path, result: CleanResult, output: Path | None, write: boo
         print("error: v2 must not be written into the frozen v1 folder", file=sys.stderr)
         return 2
     overrides = load_instance_overrides(root / REFERENCE_DIR / OVERRIDES_FILE)
+    held = load_instance_overrides(root / REFERENCE_DIR / TRAINING_ONLY_FILE)
     corrected = corrected_table(root, result.table)
-    status = review_status(corrected, overrides)
+    status = review_status(corrected, overrides, held)
     if not status.gate_met:
         print("error: v2 cannot be released until the S6 review gate is met:", file=sys.stderr)
         for problem in status.problems:
             print(f"  - {problem}", file=sys.stderr)
         return 1
-    table, verified = apply_instance_overrides(corrected, overrides)
+    table, verified = apply_instance_overrides(corrected, overrides, held)
     table = table.assign(split=split_v2(table, verified))
     check_v2_table(table)
     change = describe_split_change(result.table, table)

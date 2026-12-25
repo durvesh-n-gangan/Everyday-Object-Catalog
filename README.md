@@ -150,6 +150,8 @@ renames or merges whole classes. To review a team, fill its template's `object`,
 In version 2 every object gets its id in one format, `Team<N>_<class>_<nn>` (for example
 `Team16_travel_backpack_03`). All photos of one object share that id. `photo_ids.csv` adds a number for each photo
 (`Team16_travel_backpack_03_1`, `..._2`), so every photo has an id of its own too.
+Objects that another team photographed too are listed in `training_only.csv`, in the same format as the
+overrides: they get their own ids but always stay in training, so no copy reaches validation or test.
 The names in the overrides file say which photos show the same object, and a number in them sets the order.
 CLIP weights are pinned and prepared once (about 600 MB) with
 `uv run python -c "from object_search.retrieval.clip_encoder import prepare_weights; prepare_weights()"`.

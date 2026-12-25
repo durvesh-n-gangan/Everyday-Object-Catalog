@@ -225,6 +225,301 @@ images/team11_water_bottle_2_002.jpg,leave_out,"left out: Three bottles in three
 images/team11_water_bottle_5_001.jpg,leave_out,left out: Shows both the olive bottle of 24 and the black one of 25
 images/team11_water_bottle_5_002.jpg,personal_care_shampoo_bottle,relabeled from tableware_water_bottle by reviewer
 images/team11_water_bottle_5_003.jpg,personal_care_shampoo_bottle,relabeled from tableware_water_bottle by reviewer
+images/Team12_Bathroom_Soapbox_001.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_002.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_003.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_004.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_005.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_012.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_006.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_007.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_008.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_009.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_010.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_011.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_013.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_014.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Bathroom_Soapbox_015.jpg,personal_care_soap_bar,relabeled from bathroom_soapbox by reviewer
+images/Team12_Food_storage_Jars_001.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_002.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_003.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_004.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_005.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_006.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_007.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_008.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_009.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_010.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_011.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_012.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_017.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_013.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_014.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_015.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_016.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_018.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_019.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Food_storage_Jars_020.jpg,food_storage_jar,class confirmed by reviewer; label kept
+images/Team12_Clothing_Slippers_002.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_005.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_006.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_007.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_009.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_010.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_011.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_013.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_015.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_016.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Clothing_Slippers_017.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/Team12_Stationary_Pencil_002.jpg,stationery_ruler,relabeled from stationery_pencil by reviewer
+images/Team12_Bathroom_Tumbler_001.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_002.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_003.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_004.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_005.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_006.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_007.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_008.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_009.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_010.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_011.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_012.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_013.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_017.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_019.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_023.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_024.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_026.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_014.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_015.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_016.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_018.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_020.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_021.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_022.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_025.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/Team12_Bathroom_Tumbler_027.jpg,tableware_cup,class confirmed by reviewer; label kept
+images/team14_slippers (4).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (7).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (9).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (15).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (21).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (27).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (29).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (28).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (30).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (31).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (35).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (36).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (37).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (38).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (40).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (43).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (44).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (57).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (64).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (58).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (71).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (73).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (81).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (86).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (75).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (77).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (82).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (83).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (87).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (88).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (91).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (92).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (94).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (95).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (96).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (98).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_slippers (99).jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team14_notebook (20).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (23).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (25).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (27).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (30).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (31).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (34).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (38).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (49).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (55).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (28).jpg,leave_out,"left out: Printed books, not notebooks"
+images/team14_notebook (39).jpg,leave_out,"left out: Printed books, not notebooks"
+images/Team15_pen_1.jpg,stationery_pencil,relabeled from stationery_pen by reviewer
+images/Team15_pen_2.jpg,stationery_pencil,relabeled from stationery_pen by reviewer
+images/Team15_pen_3.jpg,stationery_pencil,relabeled from stationery_pen by reviewer
+images/Team15_pen_4.jpg,stationery_pencil,relabeled from stationery_pen by reviewer
+images/Team15_pen_5.jpg,stationery_pencil,relabeled from stationery_pen by reviewer
+images/Team15_pen_26.jpg,stationery_marker,relabeled from stationery_pen by reviewer
+images/Team15_pen_27.jpg,stationery_marker,relabeled from stationery_pen by reviewer
+images/Team15_pen_28.jpg,stationery_marker,relabeled from stationery_pen by reviewer
+images/Team15_pen_29.jpg,stationery_marker,relabeled from stationery_pen by reviewer
+images/Team15_pen_30.jpg,stationery_marker,relabeled from stationery_pen by reviewer
+images/Team17_clothing_watch_8_0.jpg,leave_out,"left out: Two watches in different colors, one of them the black watch of 41 and 43"
+images/Team17_clothing_watch_8_2.jpg,leave_out,"left out: Two watches in different colors, one of them the black watch of 41 and 43"
+images/Team17_clothing_watch_8_4.jpg,leave_out,"left out: Two watches in different colors, one of them the black watch of 41 and 43"
+images/Team17_flip_flops_0_0.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_0_1.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_0_2.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_0_3.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_0_4.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_2_0.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_2_1.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_2_2.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_2_3.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_2_4.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_3_0.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_3_1.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_3_2.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_3_3.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team17_flip_flops_3_4.jpg,footwear_slippers,relabeled from footwear_flip_flops by reviewer
+images/Team18_Tableware_Water_Bottle_026.jpg,tableware_cup,relabeled from tableware_water_bottle by reviewer
+images/Team18_Tableware_Water_Bottle_027.jpg,tableware_cup,relabeled from tableware_water_bottle by reviewer
+images/Team18_Tableware_Water_Bottle_028.jpg,tableware_cup,relabeled from tableware_water_bottle by reviewer
+images/Team18_Tableware_Water_Bottle_029.jpg,tableware_cup,relabeled from tableware_water_bottle by reviewer
+images/Team18_Tableware_Water_Bottle_030.jpg,tableware_cup,relabeled from tableware_water_bottle by reviewer
+images/team_20_tableware_mug_18.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team22_mug_047.png,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team23_keyboard_001.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_002.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_003.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_004.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_005.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_050.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_051.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_052.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_053.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_054.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_060.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_006.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_007.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_008.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_009.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_010.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_015.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_016.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_017.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_018.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_019.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_025.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_026.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_027.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_028.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_029.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_030.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_031.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_032.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_033.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_034.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_035.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_036.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_037.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_038.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_039.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_045.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_046.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_047.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_keyboard_048.jpg,electronics_laptop,relabeled from electronics_keyboard by reviewer
+images/team23_keyboard_049.jpg,leave_out,not a electronics_keyboard and fits no class; left out by reviewer
+images/team23_shampoo_011.jpg,leave_out,"left out: White and gold L'Oreal tube printed RAPID (Rapid Reviver), which is a conditioner; no class of the list fits."
+images/team23_shampoo_012.jpg,leave_out,"left out: White and gold L'Oreal tube printed RAPID (Rapid Reviver), which is a conditioner; no class of the list fits."
+images/team23_shampoo_013.jpg,leave_out,"left out: White and gold L'Oreal tube printed RAPID (Rapid Reviver), which is a conditioner; no class of the list fits."
+images/team23_shampoo_014.jpg,leave_out,"left out: White and gold L'Oreal tube printed RAPID (Rapid Reviver), which is a conditioner; no class of the list fits."
+images/team23_shampoo_015.jpg,leave_out,"left out: White and gold L'Oreal tube printed RAPID (Rapid Reviver), which is a conditioner; no class of the list fits."
+images/team23_shampoo_050.jpg,leave_out,left out: Translucent drop-shaped Dove bottle with light blue flip cap and blue label strip is the Dove body wash bottle; the product name itself is not readable.
+images/team23_shampoo_051.jpg,leave_out,left out: Translucent drop-shaped Dove bottle with light blue flip cap and blue label strip is the Dove body wash bottle; the product name itself is not readable.
+images/team23_shampoo_052.jpg,leave_out,left out: Translucent drop-shaped Dove bottle with light blue flip cap and blue label strip is the Dove body wash bottle; the product name itself is not readable.
+images/team23_shampoo_053.jpg,leave_out,left out: Translucent drop-shaped Dove bottle with light blue flip cap and blue label strip is the Dove body wash bottle; the product name itself is not readable.
+images/team23_shampoo_054.jpg,leave_out,left out: Translucent drop-shaped Dove bottle with light blue flip cap and blue label strip is the Dove body wash bottle; the product name itself is not readable.
+images/team25_slippers_01.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_02.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_03.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_04.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_05.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_06.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_07.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_08.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_09.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_10.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_11.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_12.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_13.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_14.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_15.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_16.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_17.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_18.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_19.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_20.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_21.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_22.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_23.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_24.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_25.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_26.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_27.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_28.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_29.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_30.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_41.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_42.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_43.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_44.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_45.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_51.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_52.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_53.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_54.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_55.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_56.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_57.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_58.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_59.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_slippers_60.jpg,footwear_flip_flops,relabeled from footwear_slippers by reviewer
+images/team25_clothespin_51.jpg,leave_out,"left out: Clips of several colors in one photo; orange, green or pink one is the same as in a single-color group"
+images/team25_clothespin_53.jpg,leave_out,"left out: Clips of several colors in one photo; orange, green or pink one is the same as in a single-color group"
+images/team25_clothespin_54.jpg,leave_out,"left out: Clips of several colors in one photo; orange, green or pink one is the same as in a single-color group"
+images/team25_clothespin_55.jpg,leave_out,"left out: Clips of several colors in one photo; orange, green or pink one is the same as in a single-color group"
+images/team25_clothespin_56.jpg,leave_out,"left out: Clips of several colors in one photo; orange, green or pink one is the same as in a single-color group"
+images/team25_clothespin_29.jpg,leave_out,"left out: One pink and one orange clip, each has its own group"
+images/team25_electric_kettle_16.jpg,food_storage_pan,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_17.jpg,food_storage_pan,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_18.jpg,food_storage_pan,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_19.jpg,food_storage_pan,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_20.jpg,food_storage_pan,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_51.jpg,food_storage_pressure_cooker,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_52.jpg,food_storage_pressure_cooker,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_53.jpg,food_storage_pressure_cooker,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_54.jpg,food_storage_pressure_cooker,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_electric_kettle_55.jpg,food_storage_pressure_cooker,relabeled from small_appliances_electric_kettle by reviewer
+images/team25_cup_16.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_17.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_18.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_19.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_20.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_26.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_27.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_28.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_29.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_30.jpg,tableware_water_bottle,relabeled from tableware_cup by reviewer
+images/team25_cup_52.jpg,leave_out,left out: Six cups in six colors; the red and lime ones are the same as in 51 and 54
+images/Team12_Bathroom_Bucket_024.jpg,leave_out,"left out: small folded white paper models with strings, not a real bucket"
+images/Team12_Bathroom_Soapbox_016.jpg,leave_out,"left out: the only photo in its class, so the class cannot be tested; class removed by the user"
+images/Team12_Clothing_Sunglasses_014.jpg,leave_out,"left out: a blue and an orange pair in one photo, the blue one is the same as 12"
+images/Team12_Food_storage_Pressure_cooker_014.jpg,leave_out,not a food_storage_pressure_cooker and fits no class; left out by reviewer
+images/Team12_Bathroom_Comb_013.jpg,leave_out,left out: two hairbrushes of different colors in one photo
+images/Team12_Sports_Rugby_004.jpg,leave_out,left out: two cakes and a flat paper cut-out
+images/Team12_Sports_Rugby_015.jpg,leave_out,left out: two cakes and a flat paper cut-out
+images/Team12_Sports_Rugby_020.jpg,leave_out,left out: two cakes and a flat paper cut-out
+images/Team12_Sports_Shuttle_cock_013.jpeg,leave_out,left out: both the yellow and the white shuttlecock of the other two groups in one photo
+images/Team12_Sports_Shuttle_cock_014.jpeg,leave_out,left out: both the yellow and the white shuttlecock of the other two groups in one photo
+images/Team12_Sports_Shuttle_cock_015.jpeg,leave_out,left out: both the yellow and the white shuttlecock of the other two groups in one photo
+images/Team12_Sports_Wickets_024.jpg,leave_out,not a sports_wickets and fits no class; left out by reviewer
+images/Team12_Stationary_Calculator_009.jpg,leave_out,"left out: two different calculators, one of them the same as in 5"
+images/Team12_Stationary_Sharpener_008.jpg,leave_out,"left out: four colors in one photo, the blue one is the same as 9"
 images/team13_personal_care_deodorant_041.jpg,leave_out,"left out: The label reads Eau de Parfum: a perfume bottle, not a deodorant, and no other class fits."
 images/team13_personal_care_deodorant_042.jpg,leave_out,"left out: The label reads Eau de Parfum: a perfume bottle, not a deodorant, and no other class fits."
 images/team13_personal_care_deodorant_043.jpg,leave_out,"left out: The label reads Eau de Parfum: a perfume bottle, not a deodorant, and no other class fits."
@@ -235,8 +530,8 @@ images/team13_personal_care_deodorant_047.jpg,leave_out,"left out: Bellavita Hon
 images/team13_personal_care_deodorant_048.jpg,leave_out,"left out: Bellavita Honey Oud, Eau de Parfum in a square glass bottle: a perfume, not a deodorant, and no other class fits."
 images/team13_personal_care_deodorant_049.jpg,leave_out,"left out: Bellavita Honey Oud, Eau de Parfum in a square glass bottle: a perfume, not a deodorant, and no other class fits."
 images/team13_personal_care_deodorant_050.jpg,leave_out,"left out: Bellavita Honey Oud, Eau de Parfum in a square glass bottle: a perfume, not a deodorant, and no other class fits."
-images/team13_personal_care_deodorant_036.jpg,personal_care_deodorant_stick,class confirmed by reviewer; label kept
-images/team13_personal_care_deodorant_037.jpg,personal_care_deodorant_stick,class confirmed by reviewer; label kept
-images/team13_personal_care_deodorant_038.jpg,personal_care_deodorant_stick,class confirmed by reviewer; label kept
-images/team13_personal_care_deodorant_039.jpg,personal_care_deodorant_stick,class confirmed by reviewer; label kept
-images/team13_personal_care_deodorant_040.jpg,personal_care_deodorant_stick,class confirmed by reviewer; label kept
+images/team13_personal_care_deodorant_036.jpg,leave_out,"left out: the only object in its class, so the class cannot be tested; class removed by the user"
+images/team13_personal_care_deodorant_037.jpg,leave_out,"left out: the only object in its class, so the class cannot be tested; class removed by the user"
+images/team13_personal_care_deodorant_038.jpg,leave_out,"left out: the only object in its class, so the class cannot be tested; class removed by the user"
+images/team13_personal_care_deodorant_039.jpg,leave_out,"left out: the only object in its class, so the class cannot be tested; class removed by the user"
+images/team13_personal_care_deodorant_040.jpg,leave_out,"left out: the only object in its class, so the class cannot be tested; class removed by the user"

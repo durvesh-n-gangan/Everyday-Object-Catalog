@@ -1,4 +1,4 @@
-"""Run one experiment: load the data, train, then write a checkpoint, history and manifest.
+"""Run one experiment: load the data, train, then write a checkpoint, history, graph and manifest.
 
 The manifest ties a checkpoint to the exact data, code and library versions that made it.
 """
@@ -27,8 +27,15 @@ from object_search.evaluation.report import write_metrics
 from object_search.features.transforms import build_transform
 from object_search.models.checkpoint import label_config, save_file, sha256_file
 from object_search.models.factory import create_model
+from object_search.training.curves import draw_curves
 from object_search.training.loop import fit
-from object_search.training.recipe import DEFAULT_SEED, Recipe, run_name
+from object_search.training.recipe import (
+    DEFAULT_SEED,
+    OVERFIT_RISE,
+    Recipe,
+    overfit_epoch,
+    run_name,
+)
 
 
 @dataclass(frozen=True)
@@ -42,13 +49,21 @@ class Experiment:
 
     @property
     def name(self) -> str:
-        return run_name(self.recipe.model_name, self.task, self.dataset, self.version, self.seed)
+        return run_name(
+            self.recipe.model_name,
+            self.task,
+            self.dataset,
+            self.version,
+            self.seed,
+            self.recipe.recipe,
+        )
 
 
 @dataclass(frozen=True)
 class RunFiles:
     checkpoint: Path
     history: Path
+    curves: Path  # the graph of the losses and macro-F1 per epoch
     manifest: Path
     state: Path  # full training state for resuming; removed when the run finishes
 
@@ -57,6 +72,7 @@ def run_files(output_dir: Path, name: str) -> RunFiles:
     return RunFiles(
         output_dir / f"{name}.pth",
         output_dir / f"{name}_history.json",
+        output_dir / f"{name}_curves.png",
         output_dir / f"{name}_manifest.json",
         output_dir / f"{name}_state.pt",
     )
@@ -121,7 +137,7 @@ def run_experiment(
             root,
             task,
             space,
-            build_transform(recipe.model_name, split == "train", recipe.input_size),
+            build_transform(recipe.model_name, split == "train", recipe.input_size, recipe.augment),
         )
         shuffle = generator if split == "train" else None
         loaders[split] = make_loader(photos, recipe.batch_size, shuffle, pin_memory)
@@ -157,14 +173,19 @@ def run_experiment(
     write_metrics(
         files.history, {"epochs": result.history}, experiment.version, source=experiment.name
     )
+    draw_curves(result.history, experiment.name).savefig(files.curves, dpi=120)
+    overfit = overfit_epoch([epoch["val_loss"] for epoch in result.history])
     manifest = {
         "run_name": experiment.name,
+        "task": task,
+        "dataset": experiment.dataset,
         "dataset_version": experiment.version,
         "data_md5": config["data_md5"],
         "checkpoint_sha256": sha256_file(files.checkpoint),
         "best_epoch": result.best_epoch,
         "best_val_macro_f1": result.best_score,
         "epochs_run": len(result.history),
+        "overfit_epoch": overfit,
         "photos": {split: len(loader.dataset) for split, loader in loaders.items()},
         "seed": experiment.seed,
         "device": device,
@@ -175,6 +196,8 @@ def run_experiment(
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     files.manifest.write_text(text, encoding="utf-8")
     files.state.unlink()
+    if overfit is not None:
+        log(f"possible overfitting: validation loss up over {OVERFIT_RISE:.0%} in epoch {overfit}")
     log(
         f"{experiment.name}: best epoch {result.best_epoch}, macro-F1 {result.best_score:.4f}; "
         f"saved {files.checkpoint}"

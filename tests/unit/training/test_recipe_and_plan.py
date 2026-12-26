@@ -13,16 +13,18 @@ from object_search.training.recipe import (
     Recipe,
     load_recipe,
     lr_factor,
+    overfit_epoch,
     run_name,
 )
 from object_search.training.runner import git_state, pick_device, plan_run, run_files
 from training_fixtures import RECIPE, write_training_repo
 
 
-def test_both_models_share_one_recipe(repo_root: Path) -> None:
+@pytest.mark.parametrize("suffix", ["", "_modern"])
+def test_both_models_share_one_recipe(repo_root: Path, suffix: str) -> None:
     configs = repo_root / "configs" / "train"
-    mobilevit = asdict(load_recipe(configs / "mobilevit_s.toml"))
-    deit = asdict(load_recipe(configs / "deit_tiny.toml"))
+    mobilevit = asdict(load_recipe(configs / f"mobilevit_s{suffix}.toml"))
+    deit = asdict(load_recipe(configs / f"deit_tiny{suffix}.toml"))
 
     assert mobilevit.pop("model_name") == "mobilevit_s"
     assert deit.pop("model_name") == "deit_tiny_patch16_224"
@@ -33,13 +35,14 @@ def test_a_recipe_rejects_missing_and_misspelled_settings(tmp_path: Path) -> Non
     path = tmp_path / "recipe.toml"
     path.write_text('model_name = "m"\nbatchsize = 4\n')
 
-    with pytest.raises(ValueError, match=r"missing settings \['backbone_lr'.*\['batchsize'\]"):
+    with pytest.raises(ValueError, match=r"missing settings \['augment'.*\['batchsize'\]"):
         load_recipe(path)
 
 
 @pytest.mark.parametrize(
     ("setting", "value"),
-    [("batch_size", 0), ("max_epochs", 1.5), ("head_lr", 0), ("label_smoothing", 1.0)],
+    [("batch_size", 0), ("max_epochs", 1.5), ("head_lr", 0), ("label_smoothing", 1.0)]
+    + [("layer_decay", 0), ("ema_decay", 1.0), ("recipe", "two words")],
 )
 def test_a_recipe_rejects_unusable_values(setting: str, value: object) -> None:
     with pytest.raises(ValueError, match=setting):
@@ -49,6 +52,9 @@ def test_a_recipe_rejects_unusable_values(setting: str, value: object) -> None:
 def test_run_names_separate_versions_and_seeds() -> None:
     assert run_name("m", "attributes", "D1", "v1", 42) == "M2_m_attributes_D1_v1"
     assert run_name("m", "attributes", "D1", "v2", 43) == "M2_m_attributes_D1_v2_seed43"
+    assert run_name("m", "attributes", "D1", "v2", 43, "modern") == (
+        "M2_m_attributes_D1_v2_modern_seed43"
+    )
 
 
 def test_schedule_warms_up_then_follows_a_cosine() -> None:
@@ -70,11 +76,30 @@ def test_early_stopping_ends_at_best_plus_patience() -> None:
     for epoch, value in enumerate(scores, start=1):
         if stopper.should_stop:
             break
-        stopper.update(epoch, value)
+        stopper.update(epoch, value, val_loss=1.0)
         epochs.append(epoch)
 
     assert epochs == [1, 2, 3, 4]
     assert (stopper.best_epoch, stopper.best_score) == (2, 0.5)
+
+
+def test_early_stopping_waits_while_validation_loss_still_falls() -> None:
+    stopper = EarlyStopping(patience=2)
+    epochs = [(0.5, 1.0), (0.4, 0.9), (0.4, 0.8), (0.4, 0.8), (0.4, 0.9)]
+
+    stops = []
+    for epoch, (score, val_loss) in enumerate(epochs, start=1):
+        stopper.update(epoch, score, val_loss)
+        stops.append(stopper.should_stop)
+
+    assert stops == [False, False, False, False, True]  # the loss last fell in epoch 3
+    assert (stopper.best_epoch, stopper.best_score) == (1, 0.5)  # still chosen by score
+
+
+def test_overfitting_starts_where_validation_loss_rises_over_ten_percent() -> None:
+    assert overfit_epoch([4.0, 2.0, 2.1, 2.2, 2.3, 1.9]) == 5
+    assert overfit_epoch([4.0, 2.0, 2.1, 1.9]) is None
+    assert overfit_epoch([]) is None
 
 
 def test_plan_never_replaces_a_run_unless_told_to(tmp_path: Path) -> None:

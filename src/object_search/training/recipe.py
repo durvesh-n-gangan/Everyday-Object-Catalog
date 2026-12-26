@@ -7,15 +7,19 @@ from __future__ import annotations
 
 import math
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass, fields
 from pathlib import Path
 
 DEFAULT_SEED = 42
+BASELINE = "baseline"
 WARMUP_START = 0.01
+OVERFIT_RISE = 0.10  # validation loss this far above its lowest value is a sign of overfitting
 
 
 @dataclass(frozen=True)
 class Recipe:
+    recipe: str  # its name; part of the run name unless it is the baseline
     model_name: str
     input_size: int
     batch_size: int
@@ -26,6 +30,9 @@ class Recipe:
     weight_decay: float
     label_smoothing: float
     clip_norm: float
+    augment: str  # one of features.transforms.AUGMENTATIONS
+    layer_decay: float  # each earlier layer learns this much slower; 1 = all at backbone_lr
+    ema_decay: float  # keep a running average of the weights; 0 = off
 
     def __post_init__(self) -> None:
         for name in ("input_size", "batch_size", "max_epochs", "patience"):
@@ -37,6 +44,10 @@ class Recipe:
                 raise ValueError(f"{name} must be above 0, got {getattr(self, name)!r}")
         if self.weight_decay < 0 or not 0 <= self.label_smoothing < 1:
             raise ValueError("weight_decay must be >= 0 and label_smoothing in [0, 1)")
+        if not 0 < self.layer_decay <= 1 or not 0 <= self.ema_decay < 1:
+            raise ValueError("layer_decay must be in (0, 1] and ema_decay in [0, 1)")
+        if not self.recipe.isidentifier():
+            raise ValueError(f"recipe must be one plain word, got {self.recipe!r}")
 
 
 def load_recipe(path: Path) -> Recipe:
@@ -50,9 +61,12 @@ def load_recipe(path: Path) -> Recipe:
     return Recipe(**settings)
 
 
-def run_name(model_name: str, task: str, dataset: str, version: str, seed: int) -> str:
-    """The dataset version is part of the name, so a v2 run never replaces a v1 checkpoint."""
-    suffix = "" if seed == DEFAULT_SEED else f"_seed{seed}"
+def run_name(
+    model_name: str, task: str, dataset: str, version: str, seed: int, recipe: str = BASELINE
+) -> str:
+    """The version and recipe are in the name, so one run never replaces another's checkpoint."""
+    suffix = "" if recipe == BASELINE else f"_{recipe}"
+    suffix += "" if seed == DEFAULT_SEED else f"_seed{seed}"
     return f"M2_{model_name}_{task}_{dataset}_{version}{suffix}"
 
 
@@ -66,21 +80,42 @@ def lr_factor(step: int, warmup_steps: int, total_steps: int) -> float:
 
 @dataclass
 class EarlyStopping:
-    """Remembers the best epoch and stops after `patience` epochs without a better one."""
+    """Remembers the best epoch and stops after `patience` epochs without any progress.
+
+    The best epoch is the one with the highest score. A new lowest validation loss is progress too:
+    the score is noisy, and a run must not end while the model is still getting better.
+    """
 
     patience: int
     best_score: float = -1.0
     best_epoch: int = 0
     stale_epochs: int = 0
+    lowest_loss: float = math.inf
 
-    def update(self, epoch: int, score: float) -> bool:
-        """Record an epoch; True when it is the best so far."""
-        if score > self.best_score:
-            self.best_score, self.best_epoch, self.stale_epochs = score, epoch, 0
-            return True
-        self.stale_epochs += 1
-        return False
+    def update(self, epoch: int, score: float, val_loss: float) -> bool:
+        """Record an epoch; True when its score is the best so far."""
+        is_best = score > self.best_score
+        progress = is_best or val_loss < self.lowest_loss
+        self.stale_epochs = 0 if progress else self.stale_epochs + 1
+        self.lowest_loss = min(self.lowest_loss, val_loss)
+        if is_best:
+            self.best_score, self.best_epoch = score, epoch
+        return is_best
 
     @property
     def should_stop(self) -> bool:
         return self.stale_epochs >= self.patience
+
+
+def overfit_epoch(val_losses: Sequence[float], rise: float = OVERFIT_RISE) -> int | None:
+    """The first epoch whose validation loss is more than `rise` above the lowest one before it.
+
+    This is the "generalization loss" stopping rule (Prechelt, 1998). It only warns here: on the
+    attribute task macro-F1 keeps improving after this point, so stopping would lose a better epoch.
+    """
+    lowest = math.inf
+    for epoch, loss in enumerate(val_losses, start=1):
+        if loss > lowest * (1 + rise):
+            return epoch
+        lowest = min(lowest, loss)
+    return None

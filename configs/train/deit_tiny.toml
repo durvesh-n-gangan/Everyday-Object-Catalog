@@ -1,4 +1,5 @@
 # Identical to mobilevit_s.toml apart from model_name; see the note there.
+recipe = "baseline"
 model_name = "deit_tiny_patch16_224"
 input_size = 224
 batch_size = 32
@@ -9,3 +10,6 @@ backbone_lr = 1e-4
 weight_decay = 0.01
 label_smoothing = 0.1
 clip_norm = 1.0
+augment = "light"
+layer_decay = 1.0
+ema_decay = 0.0

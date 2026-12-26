@@ -142,19 +142,20 @@ uv run objsearch clean --version v2 --write   # refuses until the review gate is
 Cleaning rules live in `data/reference/`. Wrong labels are corrected in `v2_corrections.csv`, which
 applies from version 2 on, because v1 is frozen. Give a photo that fits no class `leave_out` as its
 class, and version 2 drops it. Captions that described another photo are replaced the same way, in
-`v2_captions.csv`, and wrong colors and materials in `v2_attributes.csv`. `v2_class_names.csv`
-renames or merges whole classes. To review a team, fill its template's `object`,
-`reviewer` and `reviewed_on` columns (one short lowercase name per physical object, e.g.
-`blue-diamond`; leave unreviewed rows blank), then run
-`uv run objsearch review import --team 16` to merge it into `data/reference/instance_overrides.csv`.
-In version 2 every object gets its id in one format, `Team<N>_<class>_<nn>` (for example
-`Team16_travel_backpack_03`). All photos of one object share that id. `photo_ids.csv` adds a number for each photo
-(`Team16_travel_backpack_03_1`, `..._2`), so every photo has an id of its own too.
-Objects that another team photographed too are listed in `training_only.csv`, in the same format as the
-overrides: they get their own ids but always stay in training, so no copy reaches validation or test.
-The names in the overrides file say which photos show the same object, and a number in them sets the order.
-CLIP weights are pinned and prepared once (about 600 MB) with
-`uv run python -c "from object_search.retrieval.clip_encoder import prepare_weights; prepare_weights()"`.
+`v2_captions.csv`, wrong colors and materials in `v2_attributes.csv`, and different words for the
+same color, material, condition or size in `v2_value_names.csv`. `v2_class_names.csv` renames or
+merges whole classes. To review a team, fill its template's `object`, `reviewer` and `reviewed_on`
+columns (one short lowercase name per physical object, e.g. `blue-diamond`; leave unreviewed rows
+blank), then run `uv run objsearch review import --team 16` to merge it into
+`data/reference/instance_overrides.csv`. In version 2 every object gets its id in one format,
+`Team<N>_<class>_<nn>` (for example `Team16_travel_backpack_03`). All photos of one object share
+that id. `photo_ids.csv` adds a number for each photo (`Team16_travel_backpack_03_1`, `..._2`), so
+every photo has an id of its own too. Objects that another team photographed too are listed in
+`training_only.csv`, in the same format as the overrides: they get their own ids but always stay in
+training, so no copy reaches validation or test. The names in the overrides file say which photos
+show the same object, and a number in them sets the order. CLIP weights are pinned and prepared once
+(about 600 MB) with `uv run python -c "from object_search.retrieval.clip_encoder import
+prepare_weights; prepare_weights()"`.
 
 ### Training (step S7)
 

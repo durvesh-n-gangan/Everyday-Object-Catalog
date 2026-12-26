@@ -6,7 +6,9 @@ its class: it is no longer flagged for review, and training stops excluding it. 
 fits no class is listed with `leave_out` as its class, and v2 does not contain it.
 
 Captions that describe another photo are replaced the same way, from `v2_captions.csv`, and so are
-wrong colors and materials, from `v2_attributes.csv`. A class whose name does not fit its photos is
+wrong colors and materials, from `v2_attributes.csv`. Teams that used different words for the same
+color, material, condition or size get one word, from `v2_value_names.csv`; the other files use
+that word. A class whose name does not fit its photos is
 renamed as a whole in `v2_class_names.csv`, or merged into the class that already has the new name;
 the other files use the new name.
 """
@@ -28,6 +30,8 @@ CAPTION_COLUMNS = ("image_path", "caption")
 CAPTION_WORDS = range(5, 13)
 ATTRIBUTES_FILE = "v2_attributes.csv"
 ATTRIBUTE_COLUMNS = ("image_path", "color", "material")  # an empty cell keeps the old value
+VALUE_NAMES_FILE = "v2_value_names.csv"
+VALUE_NAME_COLUMNS = ("attribute", "value", "new_value")
 CLASS_NAMES_FILE = "v2_class_names.csv"
 CLASS_NAME_COLUMNS = ("class_label", "new_label")
 LEAVE_OUT = "leave_out"  # in place of a class: the photo fits none
@@ -61,13 +65,23 @@ def load_class_names(path: Path) -> pd.DataFrame:
     return _load(path, CLASS_NAME_COLUMNS)
 
 
-def _load(path: Path, columns: tuple[str, ...]) -> pd.DataFrame:
+def load_value_names(path: Path) -> pd.DataFrame:
+    """Read and validate the merged attribute values (an empty table if the file is absent)."""
+    names = _load(path, VALUE_NAME_COLUMNS, key=["attribute", "value"])
+    unknown = sorted(set(names["attribute"]) - set(SCHEMA_KEYS))
+    if unknown:
+        raise DataContractError(f"{path.name}: no such attribute: {unknown[:3]}")
+    return names
+
+
+def _load(path: Path, columns: tuple[str, ...], key: list[str] | None = None) -> pd.DataFrame:
     if not path.is_file():
         return pd.DataFrame(columns=list(columns), dtype=str)
     listed = pd.read_csv(path, dtype=str, keep_default_na=False)
     if tuple(listed.columns) != columns:
         raise DataContractError(f"{path.name} columns must be {columns}")
-    repeated = listed[columns[0]][listed[columns[0]].duplicated()]
+    key = key or [columns[0]]
+    repeated = listed[key[-1]][listed.duplicated(key)]
     if not repeated.empty:
         raise DataContractError(f"{path.name} lists {list(repeated[:3])} more than once")
     return listed
@@ -109,6 +123,21 @@ def apply_captions(table: pd.DataFrame, captions: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def merge_values(table: pd.DataFrame, names: pd.DataFrame) -> pd.DataFrame:
+    """Give attribute values that mean the same one name."""
+    vocabulary = attribute_vocabulary(table["attributes"])
+    listed = list(names.itertuples(index=False, name=None))
+    unknown = [value for key, value, _ in listed if value not in vocabulary[key]]
+    if unknown:
+        raise DataContractError(f"merged values not in the table: {unknown[:3]}")
+    new = {f"{key}:{value}": f"{key}:{new_value}" for key, value, new_value in listed}
+    out = table.copy()
+    out["attributes"] = [
+        ";".join(new.get(pair, pair) for pair in text.split(";")) for text in table["attributes"]
+    ]
+    return out
+
+
 def apply_attributes(table: pd.DataFrame, attributes: pd.DataFrame) -> pd.DataFrame:
     """Replace the listed photos' color and material; only values already in use are allowed."""
     unknown = sorted(set(attributes["image_path"]) - set(table["image_path"]))
@@ -133,7 +162,8 @@ def apply_corrections(table: pd.DataFrame, corrections: pd.DataFrame) -> pd.Data
     """Give each listed photo its corrected class, or drop it if it is to be left out.
 
     A photo that changes class becomes an object of its own, because its old group belongs to
-    the old class. Its caption named the old class too, so it is rebuilt from the attributes.
+    the old class. Its caption named the old class too, so it is rebuilt from the attributes;
+    `v2_captions.csv` can still replace it.
     """
     unknown = sorted(set(corrections["image_path"]) - set(table["image_path"]))
     if unknown:

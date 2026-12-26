@@ -395,8 +395,9 @@ Everyday-Object-Catalog/
 │   │   ├── training_only.csv       #   groupings of products another team also has; never in val or test
 │   │   ├── excluded_images.csv     #   the 3 photos v1 leaves out of training, with reasons
 │   │   ├── v2_attributes.csv       #   wrong colors and materials, replaced from v2 on
+│   │   ├── v2_value_names.csv      #   one word per color, material, condition and size from v2 on (teal → green, cloth → fabric)
 │   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers, cricket bats)
-│   │   ├── v2_captions.csv         #   captions that described another photo, replaced from v2 on
+│   │   ├── v2_captions.csv         #   captions that were empty or did not fit their photo, replaced from v2 on
 │   │   └── v2_corrections.csv      #   label corrections, applied from v2 on
 │   └── processed/
 │       ├── v1/                     # frozen: today's 80/20 split (golden tests, old checkpoints)
@@ -718,9 +719,10 @@ flowchart LR
     - **Team16 done (25 Dec 2026):** 593 photos in 254 groups are recorded in `instance_overrides.csv`, in place of the 183 groups of 23 Dec. Another color, print or shape is another object. AI agents suggested the groups, and an independent one, given only the photos and the rules, checked them and made 9 splits and 1 join. Durvesh accepted its answers as final without viewing each group, and the `note` column says so. The photos are 96x96 pixels, so a few splits rest on small details.
     - **The other 18 teams done (25 Dec 2026):** recorded the same way, one independent AI agent per team, accepted as final by Durvesh without viewing each group. The agents left out 89 photos and moved 70 to another class. With the earlier decisions, `v2_corrections.csv` leaves out 129 photos of these teams. The 159 photos (67 objects) of products that another team also has are in `training_only.csv` instead: their ids follow their groups, but they never count as verified, so they stay in training.
     - **Removed classes (25 Dec 2026, Durvesh's decision):** `bathroom_soapbox` (1 photo) and `personal_care_deodorant_stick` (1 object) could not be tested, so v2 leaves them out and has 110 classes. The hairbrush photo `Team12_Bathroom_Comb_020` is back in `personal_care_comb`; `013` stays out, because it shows two brushes of different colors.
-    - **v2 released (25 Dec 2026):** `data/processed/v2/` holds `clean.csv` (11,712 photos, 110 classes, 4,246 objects; MD5 `6a5bb66ed4e02d1418be884156aea60d`), `photo_ids.csv` and `split_change.md`. `MANIFEST.md5` lists only the photos and `Dataset.xlsx`, so `tests/data/test_clean_v2_golden.py` guards v2 instead: it rebuilds v2 and compares every file. After a change to `data/reference/`, run `objsearch clean --version v2 --write` again.
-    - **Known limits:** colors and materials were checked fully only for Team16, plus 10 Team12 combs. Some captions are outside 5–12 words.
-    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 98.9% of block-of-5 rows reviewed (80% needed), and no class is short of verified objects. The gate is met. v2 has 8,123 train, 1,802 val and 1,787 test photos.
+    - **v2 released (25 Dec 2026, labels fixed 26 Dec 2026):** `data/processed/v2/` holds `clean.csv` (11,712 photos, 110 classes, 4,246 objects; MD5 `d0a6801857fb329bca71a0c64a0b761e`), `photo_ids.csv` and `split_change.md`. `MANIFEST.md5` lists only the photos and `Dataset.xlsx`, so `tests/data/test_clean_v2_golden.py` guards v2 instead: it rebuilds v2 and compares every file. After a change to `data/reference/`, run `objsearch clean --version v2 --write` again.
+    - **Known limits:** condition and size are the teams' own words and were not checked against the photos. 4,296 captions are plain ones built from the labels ("A photo of a black leather wallet."); they are stamped `corrected` like the hand-written ones. Shades between two colors (teal, dark navy) are a judgement call.
+    - **Label check (26 Dec 2026):** every object's color and material was judged by eye on all 19 teams (per object, not per photo). Every caption is 5–12 words, and a word check found no color or material in it that contradicts the label of the main object.
+    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 98.9% of block-of-5 rows reviewed (80% needed), and no class is short of verified objects. The gate is met. v2 has 8,124 train, 1,802 val and 1,786 test photos.
     - **Unchanged:** every reported number (85.3%, 0.751, …) still rests on v1.
 - [x] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
   - *Context brief:* the logic is in notebook cells B1–B4 and C1. It needs S2's contract for the loader and S3's macro-F1 for model selection.

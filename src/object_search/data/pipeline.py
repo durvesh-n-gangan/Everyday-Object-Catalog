@@ -25,6 +25,7 @@ from object_search.data.corrections import (
     CAPTIONS_FILE,
     CLASS_NAMES_FILE,
     CORRECTIONS_FILE,
+    VALUE_NAMES_FILE,
     apply_attributes,
     apply_captions,
     apply_corrections,
@@ -32,6 +33,8 @@ from object_search.data.corrections import (
     load_captions,
     load_class_names,
     load_corrections,
+    load_value_names,
+    merge_values,
     rename_classes,
 )
 from object_search.data.dedupe import (
@@ -94,16 +97,18 @@ def clean_v1(root: Path) -> CleanResult:
 
 
 def corrected_table(root: Path, v1: pd.DataFrame) -> pd.DataFrame:
-    """The table v2 and its review start from: v1 with class names, captions, attributes
-    and labels corrected.
+    """The table v2 and its review start from: v1 with class names, attributes, labels and
+    captions corrected.
 
-    Labels come last: a photo that changes class gets its caption rebuilt from its attributes.
+    Captions come last: a photo that changes class gets its caption rebuilt from its attributes,
+    and a corrected caption must win over that.
     """
     reference = root / REFERENCE_DIR
     renamed = rename_classes(v1, load_class_names(reference / CLASS_NAMES_FILE))
-    recaptioned = apply_captions(renamed, load_captions(reference / CAPTIONS_FILE))
-    described = apply_attributes(recaptioned, load_attributes(reference / ATTRIBUTES_FILE))
-    return apply_corrections(described, load_corrections(reference / CORRECTIONS_FILE))
+    merged = merge_values(renamed, load_value_names(reference / VALUE_NAMES_FILE))
+    described = apply_attributes(merged, load_attributes(reference / ATTRIBUTES_FILE))
+    relabeled = apply_corrections(described, load_corrections(reference / CORRECTIONS_FILE))
+    return apply_captions(relabeled, load_captions(reference / CAPTIONS_FILE))
 
 
 def table_to_csv(table: pd.DataFrame) -> str:

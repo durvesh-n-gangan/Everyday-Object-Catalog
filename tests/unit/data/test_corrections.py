@@ -18,6 +18,7 @@ from object_search.data.corrections import (
     CLASS_NAME_COLUMNS,
     CORRECTION_COLUMNS,
     LEAVE_OUT,
+    VALUE_NAME_COLUMNS,
     apply_attributes,
     apply_captions,
     apply_corrections,
@@ -25,6 +26,8 @@ from object_search.data.corrections import (
     load_captions,
     load_class_names,
     load_corrections,
+    load_value_names,
+    merge_values,
     rename_classes,
 )
 from object_search.data.label_space import load_table, parse_attributes
@@ -213,6 +216,37 @@ def test_new_attributes_replace_only_the_filled_cells(tmp_path: Path) -> None:
     pd.testing.assert_frame_equal(out[others], table[others])
 
 
+def test_words_for_the_same_value_become_one(tmp_path: Path) -> None:
+    table = training_table()
+    path = tmp_path / "v2_value_names.csv"
+    pd.testing.assert_frame_equal(merge_values(table, load_value_names(path)), table)  # no file
+    before = [parse_attributes(text) for text in table["attributes"]]
+    old = next(values["color"] for values in before if values["color"] != "unknown")
+    path.write_text(f"attribute,value,new_value\ncolor,{old},teal\n")
+
+    out = merge_values(table, load_value_names(path))
+
+    after = [parse_attributes(text) for text in out["attributes"]]
+    assert after == [
+        {**values, "color": "teal"} if values["color"] == old else values for values in before
+    ]
+    check_clean_table(out, ("train", "val"))
+    assert old in {parse_attributes(text)["color"] for text in table["attributes"]}  # untouched
+
+
+def test_merged_values_need_a_known_attribute_and_value(tmp_path: Path) -> None:
+    path = tmp_path / "v2_value_names.csv"
+    path.write_text("attribute,value,new_value\nshine,dull,matte\n")
+    with pytest.raises(DataContractError, match="no such attribute"):
+        load_value_names(path)
+    path.write_text("attribute,value,new_value\ncolor,dull,matte\ncolor,dull,black\n")
+    with pytest.raises(DataContractError):  # the same word twice
+        load_value_names(path)
+    names = pd.DataFrame([("color", "sparkly", "red")], columns=list(VALUE_NAME_COLUMNS))
+    with pytest.raises(DataContractError, match="merged values not in the table"):
+        merge_values(training_table(), names)
+
+
 @pytest.mark.parametrize(
     ("listed", "message"),
     [
@@ -284,6 +318,7 @@ def test_a_correction_reaches_v2_and_its_review_but_not_v1(tmp_path: Path) -> No
     )
     (reference / "v2_captions.csv").write_text(
         f"image_path,caption\n{mugs[0]},a tall blue mug by a window\n"
+        f"{wrong},a blue pen lying on a desk\n"
     )
     overrides_for(v1_table(), THREE_MUGS).to_csv(reference / "instance_overrides.csv", index=False)
 
@@ -296,6 +331,8 @@ def test_a_correction_reaches_v2_and_its_review_but_not_v1(tmp_path: Path) -> No
     assert row(v1, wrong)["needs_review"]
     assert wrong not in set(load_table(root, "v1")["image_path"])
     assert row(load_table(root, "v2"), wrong)["class_label"] == "stationery_pen"
+    # a corrected caption wins over the one rebuilt from the attributes
+    assert row(load_table(root, "v2"), wrong)["caption"] == "a blue pen lying on a desk"
     assert row(v1, mugs[0])["caption"] == "a blue mug on a table"
     assert row(load_table(root, "v2"), mugs[0])["caption"] == "a tall blue mug by a window"
     sheets = {path.name for path in (root / "artifacts/review/team3").iterdir()}

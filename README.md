@@ -7,7 +7,31 @@ This repository contains a deep learning workflow for an everyday-object catalog
 - attribute prediction,
 - and text-to-image retrieval.
 
-The project is organized around a cleaned dataset pipeline and a patched notebook workflow that was rebuilt after a code review.
+The current code is the `object_search` package in `src/`, which replaces the original notebooks.
+
+## Run the whole project
+
+| Notebook | What it does | Where |
+|---|---|---|
+| [`notebooks/final_project.ipynb`](notebooks/final_project.ipynb) | trains, evaluates, builds the search, saves one zip file | Kaggle, GPU T4 x2, estimated 3 to 4.5 hours |
+| [`notebooks/demo.ipynb`](notebooks/demo.ipynb) | describes a photo and finds photos by text, with the final models | your own computer |
+
+1. On Kaggle, import `final_project.ipynb`, choose **GPU T4 x2** and **Internet → On**, and run it once
+   with `TRIAL = True` (15 to 20 minutes, one epoch per run).
+2. Set `TRIAL = False` and choose **Save Version → Save & Run All**. It runs in the background. If it
+   stops early, add its output as an input and run it again: finished runs are kept.
+3. Download `object_search_final.zip`, unzip it into `artifacts/`, and open `demo.ipynb` or the demo page:
+
+   ```bash
+   uv run --extra ml --with jupyter jupyter lab notebooks/demo.ipynb
+   ```
+
+   ```bash
+   uv run objsearch demo --index artifacts/final/index/best --checkpoints artifacts/final/checkpoints
+   ```
+
+The notebook clones the `main` branch from GitHub. To try a branch before merging it, push it and put
+its name in `BRANCH` in the first code cell.
 
 ## Project overview
 
@@ -16,21 +40,28 @@ The repository is designed for a multi-task image understanding problem:
 - predict attributes such as color, material, condition, and size,
 - and support retrieval from text prompts to matching images.
 
-The current workflow is centered around:
-- `DL_patched.ipynb` for the main patched training/retrieval pipeline,
-- `demo.ipynb` for a lighter demo of inference and retrieval,
-- `clean_dataset.py` for preparing and cleaning the dataset.
+### Which training code is current
+
+| Version | Where | Dataset | Status |
+|---|---|---|---|
+| 1st, July 2026 | `DL.ipynb` (three copies of the training loop) | uncleaned | old; a review found 62 problems |
+| 2nd, July 2026 | `DL_patched.ipynb` | v1 | old; gave the reported results (85.3%, macro-F1 0.751) |
+| **3rd, December 2026** | **`src/object_search/training/`** | **v1 or v2** | **current: use this one** |
+
+`notebooks/final_project.ipynb` runs the current version from start to finish.
+`notebooks/train_kaggle.ipynb` and `notebooks/train_colab.ipynb` only train the 8 main runs.
 
 ## Repository contents
 
 ### Core notebooks
 - `DL.ipynb` - original notebook version (older workflow)
-- `DL_patched.ipynb` - patched end-to-end pipeline for training and evaluation
-- `demo.ipynb` - lightweight demo notebook for inference and retrieval
+- `DL_patched.ipynb` - second notebook version (older workflow)
+- `demo.ipynb` - old demo with the second version's models; the new one is `notebooks/demo.ipynb`
+- `notebooks/` - the current notebooks, see [Run the whole project](#run-the-whole-project)
 
 ### Data and preprocessing
 - `Dataset.xlsx` - original dataset spreadsheet
-- `clean_dataset.py` - cleans and standardizes the dataset, resolves label issues, creates the cleaned dataset outputs, and quarantines duplicate-content images
+- `clean_dataset.py` - old cleaning script, replaced by `objsearch clean`: cleans and standardizes the dataset, resolves label issues, creates the cleaned dataset outputs, and quarantines duplicate-content images
 - `attributes.yaml` - attribute schema used by the model heads
 - `class_mapping.csv` - mapping from raw labels to canonical class labels
 - `audit_report.md` - audit summary of the cleaned dataset and label decisions
@@ -52,7 +83,8 @@ The current workflow is centered around:
 
 ## Data cleaning pipeline
 
-The cleaning pipeline is implemented in `clean_dataset.py`.
+The first cleaning pipeline was `clean_dataset.py`. `objsearch clean` (below) replaces it and gives the
+same version 1 table. Do not run the old script: it overwrites files and can move photos.
 
 It performs tasks such as:
 - loading the raw Excel dataset,
@@ -81,21 +113,15 @@ The notebooks and scripts rely on common Python ML libraries, including:
 
 1. Install the required Python packages:
    ```bash
-   pip install pandas numpy torch torchvision timm torchmetrics transformers openpyxl matplotlib pillow scikit-learn pyyaml
+   uv sync --extra ml
    ```
 
 2. Ensure the dataset and images are available:
    - `Dataset.xlsx`
    - `images/`
 
-3. Run the data cleaning script:
-   ```bash
-   python clean_dataset.py
-   ```
-
-4. Open the notebook workflow:
-   - `DL_patched.ipynb` for the main patched pipeline
-   - `demo.ipynb` for a lightweight demo
+3. Train as described in [Training](#training-step-s7). The cleaned datasets are already in
+   `data/processed/`.
 
 ## Notes
 
@@ -106,9 +132,9 @@ The notebooks and scripts rely on common Python ML libraries, including:
 ## Recommended workflow
 
 For the most up-to-date pipeline, use:
-- `DL_patched.ipynb` for training and experimentation,
-- `demo.ipynb` for quick inference and retrieval demonstration,
-- `clean_dataset.py` for dataset preparation.
+- `objsearch clean` for dataset preparation,
+- `notebooks/final_project.ipynb` for training, evaluation and the search index,
+- `notebooks/demo.ipynb` or `objsearch demo` for a demonstration.
 
 ## Package, tests and CI (blueprint step S1)
 
@@ -165,13 +191,50 @@ uv run objsearch train --config configs/train/mobilevit_s.toml --task classifica
   --dataset D2 --dataset-version v1        # D1 = Team16 only, D2 = all teams
 ```
 
-Each run writes a checkpoint, a history and a manifest (data MD5, git commit, library versions) to
-`artifacts/checkpoints/`. Add `--resume` to continue an interrupted run. An existing run is never
+Each run writes a checkpoint, a history, a loss graph and a manifest (data MD5, git commit, library
+versions) to `artifacts/checkpoints/`. Training stops after 3 epochs in which neither macro-F1 nor
+validation loss improved, and the epoch with the best macro-F1 is kept. The graph compares training
+and validation loss, and marks where validation loss is over 10% above its lowest value, a sign of
+overfitting. Add `--resume` to continue an interrupted run. An existing run is never
 replaced unless you pass `--overwrite`. Full training needs a GPU. Use either notebook:
 
 - [`notebooks/train_kaggle.ipynb`](notebooks/train_kaggle.ipynb) on Kaggle, which can run in the
   background. Choose **GPU T4 x2**; the locked PyTorch version does not support the P100.
 - [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) on Colab, which saves to Google Drive.
+
+There are two recipes in `configs/train/`, each the same for both models. The **baseline**
+(`mobilevit_s.toml`, `deit_tiny.toml`) is used for the 8 main runs. The **modern** one
+(`*_modern.toml`) adds slower learning for earlier layers, averaged weights and stronger
+augmentation that never changes colors. `objsearch compare-recipes` chooses it only if both models
+improve on validation photos by more than seeds differ, and only if its attribute models and
+Team 16 models did not get worse.
+
+### Evaluation, search and demo (steps S8–S12)
+
+```bash
+R=artifacts/checkpoints                    # the folder of finished runs
+uv run objsearch compare-recipes --checkpoints $R --dataset-version v2 --output artifacts/recipe.json
+uv run objsearch analyze --checkpoints $R --dataset-version v2 --split val --output artifacts/val
+uv run objsearch build-index --checkpoints $R --dataset-version v2 --split val --output artifacts/index
+uv run objsearch benchmark --index artifacts/index --output artifacts/search.json
+uv run objsearch search blue water bottle --index artifacts/index --output found.png
+uv run objsearch predict photo.jpg --index artifacts/index --checkpoints $R
+uv run objsearch demo --index artifacts/index --checkpoints $R    # http://127.0.0.1:8000
+```
+
+- `analyze` writes `summary.md` and `summary.json` with accuracy and F1 per model and dataset, F1 per
+  class, common mistakes, object-level results, how models trained on Team 16 and on all teams do on
+  each other's photos, seeds, McNemar's test, calibration and CPU time. It also draws the figures
+  (scores, hardest classes, confusion matrix or mistakes, reliability, t-SNE). It will not score the
+  same folder twice without `--overwrite`, because test photos are meant to be scored once.
+- **Search** reads the object, color and material from the text (`navy mug` = blue cup) and multiplies
+  the models' probabilities. A text without a known object goes to CLIP, which needs its weights (see
+  above); without them, or with `build-index --no-clip`, only known objects can be searched.
+- The **demo page** uses Python's own web server and answers only this computer. It is for showing the
+  project, not for the internet.
+- With the notebook's saved models, the search gives its saved scores: precision@5 0.728 and
+  recall@10 0.484 (`tests/data/test_search_parity.py`). CLIP's old score of 0.0 was a bug; on the
+  same photos it now gets 0.468.
 
 ### Checking a Colab runtime against the lockfile
 

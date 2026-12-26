@@ -15,6 +15,7 @@ CLASSES = {"kitchen_jug": "red", "tableware_cup": "green", "tableware_mug": "blu
 TINY_MODEL = "test_resnet"
 
 RECIPE = {
+    "recipe": "baseline",
     "model_name": TINY_MODEL,
     "input_size": 32,
     "batch_size": 4,
@@ -25,6 +26,16 @@ RECIPE = {
     "weight_decay": 0.01,
     "label_smoothing": 0.1,
     "clip_norm": 1.0,
+    "augment": "light",
+    "layer_decay": 1.0,
+    "ema_decay": 0.0,
+}
+MODERN = {
+    **RECIPE,
+    "recipe": "modern",
+    "augment": "strong",
+    "layer_decay": 0.5,
+    "ema_decay": 0.9,
 }
 
 

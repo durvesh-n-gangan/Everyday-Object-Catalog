@@ -10,7 +10,22 @@ import pytest
 
 from object_search.cli import main
 
-ALL_COMMANDS = ["data", "env", "clean", "evaluate", "train", "build-index", "benchmark", "serve"]
+ALL_COMMANDS = [
+    "data",
+    "env",
+    "clean",
+    "review",
+    "evaluate",
+    "train",
+    "compare-recipes",
+    "analyze",
+    "build-index",
+    "benchmark",
+    "search",
+    "predict",
+    "demo",
+    "serve",
+]
 
 
 def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
@@ -38,8 +53,6 @@ def test_unknown_command_is_rejected() -> None:
 @pytest.mark.parametrize(
     ("command", "step"),
     [
-        ("build-index", "S10"),
-        ("benchmark", "S11"),
         ("serve", "S12"),
     ],
 )

@@ -99,7 +99,9 @@ def load_clip(weights_dir: Path = DEFAULT_WEIGHTS_DIR, device: str = "cpu") -> C
     """Load the pinned CLIP from verified local safetensors only; never downloads."""
     verify_weights(weights_dir)
     from transformers import CLIPModel, CLIPProcessor
+    from transformers.utils import logging
 
+    logging.disable_progress_bar()
     model = CLIPModel.from_pretrained(weights_dir, use_safetensors=True, local_files_only=True)
     processor = CLIPProcessor.from_pretrained(weights_dir, local_files_only=True)
 

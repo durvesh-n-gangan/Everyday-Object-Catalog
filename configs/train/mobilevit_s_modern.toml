@@ -1,0 +1,18 @@
+# A second recipe, compared with the baseline on validation photos (`objsearch compare-recipes`).
+# deit_tiny_modern.toml must stay identical apart from model_name.
+# Ideas taken from: timm's train.py (layer decay, EMA), FT-CLIP (both, with weak augmentation and
+# no mixup), DeiT III (3-Augment, here without its color changes, because color is a label).
+recipe = "modern"
+model_name = "mobilevit_s"
+input_size = 224
+batch_size = 32
+max_epochs = 30       # averaged weights and stronger augmentation need longer
+patience = 5
+head_lr = 1e-3
+backbone_lr = 2e-4    # for the last layer; layer_decay lowers it for earlier ones
+weight_decay = 0.05
+label_smoothing = 0.1
+clip_norm = 1.0
+augment = "strong"    # larger crops, small rotation, blur or brightness, random erasing
+layer_decay = 0.75
+ema_decay = 0.999

@@ -40,12 +40,21 @@ COMMANDS = MappingProxyType(
         ),
         "evaluate": Command("object_search.evaluation.cli", "S3", "Compute model metrics"),
         "train": Command("object_search.training.cli", "S7", "Train a model from a config"),
+        "compare-recipes": Command(
+            "object_search.training.compare_cli", "S8", "Choose between two training recipes"
+        ),
+        "analyze": Command(
+            "object_search.evaluation.analyze_cli", "S9", "Tables and figures for finished runs"
+        ),
         "build-index": Command(
             "object_search.retrieval.index_cli", "S10", "Build the photo search index"
         ),
         "benchmark": Command(
             "object_search.retrieval.benchmark_cli", "S11", "Run the retrieval benchmark"
         ),
+        "search": Command("object_search.serving.search_cli", "S11", "Find photos for a text"),
+        "predict": Command("object_search.serving.predict_cli", "S11", "Describe a photo"),
+        "demo": Command("object_search.serving.demo_cli", "S12", "Open a local demo page"),
         "serve": Command("object_search.serving.cli", "S12", "Start the inference API"),
     }
 )

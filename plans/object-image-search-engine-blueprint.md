@@ -350,7 +350,7 @@ Dataset v2 (🔵) adds an `InTest` state after `Captioned`, and an `override` so
 stateDiagram-v2
     [*] --> Training
     Training --> Failed: crash or NaN loss
-    Training --> Candidate: early stopping on val macro-F1
+    Training --> Candidate: early stopping, best epoch by val macro-F1
     Candidate --> Evaluated: val metrics written to JSON
     Evaluated --> Rejected: val macro-F1 below the serving model
     Evaluated --> Promoted: val better, manifest signed
@@ -753,16 +753,22 @@ flowchart LR
       - `data/label_space.py`, `training/recipe.py` and `evaluation/predict.py` are extra modules. The first two need no torch, so CI tests them.
       - Run names include the dataset version (`M2_<model>_<task>_<dataset>_<version>`), so a v2 run cannot replace a v1 checkpoint.
       - Validation loss is averaged over photos, not batches, so it differs slightly from the notebook's histories. It does not affect which epoch is kept.
+      - **Stopping and loss graphs (26 Dec 2026, before S8):** a run stops after 3 epochs in which neither macro-F1 nor validation loss improved; before, only macro-F1 counted, as in the notebook. On the 12 saved v1 histories the new rule stops 9 at the same epoch and would have let 3 go on, among them DeiT-Tiny on D2 with seed 43, which had just reached its lowest validation loss. The best epoch is still the one with the best macro-F1. Each run also writes `<run>_curves.png` and records the training loss without label smoothing (`train_loss_plain`), so that it can be compared with validation loss. The graph and the manifest mark where validation loss is more than 10% above its lowest value (the "generalization loss" rule). That is a warning, not a stop: stopping there would have cost the DeiT-Tiny attribute model on D2 its best epoch (macro-F1 0.451 instead of 0.474).
+      - **Not done:** the settings themselves were never tuned; both models use one fixed recipe.
 - [ ] **S8 — Retrain the 8 main runs on v2** · **GPU (Colab or Kaggle)** · default · depends on: S6, S7
   - *Build:* the 2 models × 2 tasks × D1/D2 on v2, resumable across sessions, with checkpoints saved to Drive (Colab) or the notebook version's output (Kaggle).
   - *TDD:* none new; S7's tests cover the code. The run manifest must show v2's MD5 and the locked versions.
   - *Adds:* `/ecc:verification-loop` on the manifest check only.
   - *Exit:* 8 checkpoints + histories with manifests, on Drive or in Kaggle's output.
   - *Rollback:* v1 checkpoints stay in the artifact store.
+  - *Status, 26 Dec 2026:* **ready to run, not run yet.** `notebooks/final_project.ipynb` does S8–S11 in one go on Kaggle (T4 x2, one run per GPU).
+    - **Second recipe, an extra:** `configs/train/*_modern.toml` (layer-wise learning rates, averaged weights, stronger augmentation without color changes). `objsearch compare-recipes` picks it only if both models gain on validation photos (D2 classes, seeds 42–44) by more than the seeds differ on average, and drops it again if its attribute or Team 16 runs are worse by more than that. The 8 main runs use the baseline, whose weights are bit-identical to before this change on a tiny CPU run.
+    - **Not used:** a CLIP teacher or CLIP features. The course asks for ImageNet-pretrained models that are fine-tuned.
 - [ ] **S9 — Seed study + full evaluation** · **GPU (Colab)** · default · depends on: S8
   - *Build:* seeds 43/44 for D2 classification; the full evaluation (val for selection, **test reported once**); transfer matrix, object-level, calibration, McNemar, CPU latency, all to JSON; an old-vs-new comparison table.
   - *Exit:* no notes-only numbers remain.
   - *Rollback:* none needed; additive.
+  - *Status, 26 Dec 2026:* **code done** (`objsearch analyze`), tried on the v1 models, where it gives the known results (MobileViT-S on D2: 85.3%). The v2 numbers wait for S8.
 - [ ] **S10 — Search index** · CPU · default · depends on: S8, S4
   - *Build:* `objsearch build-index` with CLIP vectors from the pinned snapshot and a manifest. It builds two indexes:
     - **v1 val pool, from the existing v1 D2 checkpoints**, for S11's regression check;
@@ -772,6 +778,7 @@ flowchart LR
     - The cache invalidates when the checkpoint or pool hash changes.
     - A load time under 2 s on CPU.
   - *Rollback:* rebuild from the previous manifest.
+  - *Status, 26 Dec 2026:* **code done** (`objsearch build-index`). An index with the same checkpoints, data, split and CLIP version is not rebuilt.
 - [ ] **S11 — Retrieval re-benchmark** · CPU · default · depends on: S10
   - *Build:* `retrieval/benchmark`.
   - *TDD:*
@@ -779,6 +786,7 @@ flowchart LR
     - Then the new checkpoints and CLIP on the v2 test pool.
   - *Exit:* a valid CLIP P@5 / R@10 and fine-tuned scores on v2 test, in JSON.
   - *Rollback:* trivial.
+  - *Status, 26 Dec 2026:* **code done** (`objsearch benchmark`, `search`, `predict`). The regression is met on this Mac's GPU: with the notebook's 50 queries, P@5 0.728 and R@10 0.4843, the saved values. The new query builder breaks ties by name, so 46 of its 50 queries are the notebook's. On those photos CLIP zero-shot gets P@5 0.468 (new queries); the old 0.0 was a bug. The v2 test numbers wait for S8.
 - [ ] **S12 — Inference API + mounted UI** · CPU · **strongest tier** · depends on: S10
   - *Build:* `serving/*` per §4.1–4.3, with Gradio mounted at `/ui`.
   - *TDD:*
@@ -791,6 +799,7 @@ flowchart LR
   - *Adds:* `/ecc:security-review`.
   - *Exit:* on this Mac's CPU, single worker, over 200 requests: p95 ≤ 50 ms for `/v1/search` with fields, ≤ 200 ms for text search, and ≤ 400 ms for `/v1/predict`. These are targets: the notes measured 55–106 ms per model per photo, and predict runs two models.
   - *Rollback:* the demo notebook remains.
+  - *Status, 26 Dec 2026:* the API is not built. `objsearch demo` is a small local page (standard library only, this computer only) that meets the course's "minimal UI"; `notebooks/demo.ipynb` is the demo notebook.
 - [ ] **S13 — Docker, docs, report** · CPU · default · depends on: S9, S11, S12
   - *Build:* `Dockerfile.serve` (checkpoints + pinned CLIP inside, offline); README; the report and interview notes updated with the S9/S11 numbers.
   - *TDD:* an end-to-end smoke test: the container starts, `/v1/health` returns 200, one search returns 5 results.

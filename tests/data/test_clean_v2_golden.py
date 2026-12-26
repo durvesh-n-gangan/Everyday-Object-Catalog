@@ -8,7 +8,15 @@ import pandas as pd
 import pytest
 
 from object_search.cli import main
-from object_search.data.label_space import load_table, parse_attributes
+from object_search.data.label_space import (
+    ATTRIBUTE_GROUPS,
+    DATASETS,
+    build_label_space,
+    load_table,
+    parse_attributes,
+    select_dataset,
+)
+from object_search.domain.records import SPLITS
 
 FILES = ("clean.csv", "photo_ids.csv", "split_change.md")
 # One object keeps one value of each attribute, except here: the plate is purple in one photo, and
@@ -45,6 +53,17 @@ def test_photos_of_one_object_have_the_same_attributes(repo_root: Path) -> None:
     counts = values.groupby(table["instance_id"]).nunique()
 
     assert {(key, name) for key in counts for name in counts.index[counts[key] > 1]} == MIXED
+
+
+@pytest.mark.data
+def test_every_class_can_be_trained_chosen_and_tested(repo_root: Path) -> None:
+    table = load_table(repo_root, "v2")
+
+    for dataset in DATASETS:
+        photos = select_dataset(table, dataset)
+        splits = photos.groupby("class_label")["split"].agg(set)
+        assert all(found == SPLITS for found in splits), dataset
+        assert tuple(build_label_space(photos).attributes) == ATTRIBUTE_GROUPS, dataset
 
 
 @pytest.mark.data

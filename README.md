@@ -142,7 +142,7 @@ uv run objsearch clean --version v2 --write   # refuses until the review gate is
 Cleaning rules live in `data/reference/`. Wrong labels are corrected in `v2_corrections.csv`, which
 applies from version 2 on, because v1 is frozen. Give a photo that fits no class `leave_out` as its
 class, and version 2 drops it. Captions that described another photo are replaced the same way, in
-`v2_captions.csv`, wrong colors and materials in `v2_attributes.csv`, and different words for the
+`v2_captions.csv`, wrong attribute values in `v2_attributes.csv`, and different words for the
 same color, material, condition or size in `v2_value_names.csv`. `v2_class_names.csv` renames or
 merges whole classes. To review a team, fill its template's `object`, `reviewer` and `reviewed_on`
 columns (one short lowercase name per physical object, e.g. `blue-diamond`; leave unreviewed rows

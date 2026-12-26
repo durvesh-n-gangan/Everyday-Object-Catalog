@@ -28,6 +28,7 @@ material,suede,leather
 material,synthetic,fabric
 material,velvet,fabric
 material,wax,soap
+condition,deformed,broken
 condition,mint,new
 condition,old,used
 condition,well_maintained,used

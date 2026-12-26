@@ -4,11 +4,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from object_search.cli import main
+from object_search.data.label_space import load_table, parse_attributes
 
 FILES = ("clean.csv", "photo_ids.csv", "split_change.md")
+# One object keeps one value of each attribute, except here: the plate is purple in one photo, and
+# one plate of a white set is broken in one photo.
+MIXED = {
+    ("color", "Team16_tableware_plate_07"),
+    ("condition", "Team16_tableware_plate_13"),
+}
+# The words the course sheet allows (Milestone 1, attributes.yaml).
+ALLOWED = {
+    "condition": {"new", "used", "broken", "unknown"},
+    "size": {"small", "medium", "large", "unknown"},
+}
 
 
 @pytest.mark.data
@@ -22,3 +35,21 @@ def test_the_released_v2_matches_a_fresh_build(repo_root: Path, tmp_path: Path) 
     assert code == 0
     for name in FILES:
         assert (tmp_path / name).read_bytes() == (released / name).read_bytes(), name
+
+
+@pytest.mark.data
+def test_photos_of_one_object_have_the_same_attributes(repo_root: Path) -> None:
+    table = load_table(repo_root, "v2")
+    values = pd.DataFrame(table["attributes"].map(parse_attributes).tolist())
+
+    counts = values.groupby(table["instance_id"]).nunique()
+
+    assert {(key, name) for key in counts for name in counts.index[counts[key] > 1]} == MIXED
+
+
+@pytest.mark.data
+def test_condition_and_size_use_only_the_words_of_the_course_sheet(repo_root: Path) -> None:
+    table = load_table(repo_root, "v2")
+    values = pd.DataFrame(table["attributes"].map(parse_attributes).tolist())
+
+    assert {key: set(values[key]) for key in ALLOWED} == ALLOWED

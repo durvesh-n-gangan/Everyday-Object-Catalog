@@ -204,7 +204,7 @@ def test_new_attributes_replace_only_the_filled_cells(tmp_path: Path) -> None:
         for value in attribute_vocabulary(table["attributes"])["color"]
         if value not in (before["color"], "unknown")
     )
-    path.write_text(f"image_path,color,material\n{PHOTO},{color},\n")
+    path.write_text(f"image_path,color,material,condition,size\n{PHOTO},{color},,,\n")
 
     out = apply_attributes(table, load_attributes(path))
 
@@ -250,14 +250,14 @@ def test_merged_values_need_a_known_attribute_and_value(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("listed", "message"),
     [
-        ((PHOTO, "sparkly", ""), "color values not in the table"),
-        ((PHOTO, "", "plastik"), "material values not in the table"),
-        (("images/no.png", "", ""), "photos not in the table"),
+        ((PHOTO, "sparkly", "", "", ""), "color values not in the table"),
+        ((PHOTO, "", "plastik", "", ""), "material values not in the table"),
+        ((PHOTO, "", "", "newish", ""), "condition values not in the table"),
+        ((PHOTO, "", "", "", "smallish"), "size values not in the table"),
+        (("images/no.png", "", "", "", ""), "photos not in the table"),
     ],
 )
-def test_attributes_must_use_known_photos_and_values(
-    listed: tuple[str, str, str], message: str
-) -> None:
+def test_attributes_must_use_known_photos_and_values(listed: tuple[str, ...], message: str) -> None:
     with pytest.raises(DataContractError, match=message):
         apply_attributes(training_table(), pd.DataFrame([listed], columns=list(ATTRIBUTE_COLUMNS)))
 

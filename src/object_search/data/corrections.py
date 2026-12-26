@@ -6,11 +6,11 @@ its class: it is no longer flagged for review, and training stops excluding it. 
 fits no class is listed with `leave_out` as its class, and v2 does not contain it.
 
 Captions that describe another photo are replaced the same way, from `v2_captions.csv`, and so are
-wrong colors and materials, from `v2_attributes.csv`. Teams that used different words for the same
-color, material, condition or size get one word, from `v2_value_names.csv`; the other files use
-that word. A class whose name does not fit its photos is
-renamed as a whole in `v2_class_names.csv`, or merged into the class that already has the new name;
-the other files use the new name.
+wrong colors, materials, conditions and sizes, from `v2_attributes.csv`. Teams that used different
+words for the same color, material, condition or size get one word, from `v2_value_names.csv`; the
+other files use that word. A class whose name does not fit its photos is renamed as a whole in
+`v2_class_names.csv`, or merged into the class that already has the new name; the other files use
+the new name.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ CAPTIONS_FILE = "v2_captions.csv"
 CAPTION_COLUMNS = ("image_path", "caption")
 CAPTION_WORDS = range(5, 13)
 ATTRIBUTES_FILE = "v2_attributes.csv"
-ATTRIBUTE_COLUMNS = ("image_path", "color", "material")  # an empty cell keeps the old value
+ATTRIBUTE_COLUMNS = ("image_path", *SCHEMA_KEYS)  # an empty cell keeps the old value
 VALUE_NAMES_FILE = "v2_value_names.csv"
 VALUE_NAME_COLUMNS = ("attribute", "value", "new_value")
 CLASS_NAMES_FILE = "v2_class_names.csv"
@@ -56,7 +56,7 @@ def load_captions(path: Path) -> pd.DataFrame:
 
 
 def load_attributes(path: Path) -> pd.DataFrame:
-    """Read and validate the corrected colors and materials (an empty table if absent)."""
+    """Read and validate the corrected attribute values (an empty table if absent)."""
     return _load(path, ATTRIBUTE_COLUMNS)
 
 
@@ -139,13 +139,12 @@ def merge_values(table: pd.DataFrame, names: pd.DataFrame) -> pd.DataFrame:
 
 
 def apply_attributes(table: pd.DataFrame, attributes: pd.DataFrame) -> pd.DataFrame:
-    """Replace the listed photos' color and material; only values already in use are allowed."""
+    """Replace the listed photos' attribute values; only values already in use are allowed."""
     unknown = sorted(set(attributes["image_path"]) - set(table["image_path"]))
     if unknown:
         raise DataContractError(f"attributes name photos not in the table: {unknown[:3]}")
-    groups = [column for column in ATTRIBUTE_COLUMNS if column in SCHEMA_KEYS]
     vocabulary = attribute_vocabulary(table["attributes"])
-    for group in groups:
+    for group in SCHEMA_KEYS:
         new_values = sorted(set(attributes[group]) - {"", *vocabulary[group]})
         if new_values:
             raise DataContractError(f"{group} values not in the table: {new_values[:3]}")
@@ -153,7 +152,7 @@ def apply_attributes(table: pd.DataFrame, attributes: pd.DataFrame) -> pd.DataFr
     for row in attributes.to_dict("records"):
         path = row["image_path"]
         values = dict(pair.split(":", 1) for pair in out.loc[path, "attributes"].split(";"))
-        values |= {group: row[group] for group in groups if row[group]}
+        values |= {group: row[group] for group in SCHEMA_KEYS if row[group]}
         out.loc[path, "attributes"] = ";".join(f"{key}:{values[key]}" for key in SCHEMA_KEYS)
     return out.reset_index()[list(table.columns)]
 

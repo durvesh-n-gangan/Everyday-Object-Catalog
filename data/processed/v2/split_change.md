@@ -1,7 +1,7 @@
 # Split change, v1 -> v2
 
 - v1: {'train': 9419, 'val': 2429}
-- v2: {'train': 8124, 'val': 1802, 'test': 1786}
-- photos whose split changed: 4837 of 11712
-- photos left out: 136
-- verified objects: 4179
+- v2: {'train': 7988, 'test': 1756, 'val': 1756}
+- photos whose split changed: 4694 of 11500
+- photos left out: 348
+- verified objects: 4136

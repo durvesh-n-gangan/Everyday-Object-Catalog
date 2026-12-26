@@ -182,7 +182,7 @@ erDiagram
         string instance_id PK "Team16_tableware_mug_03"
         int team_number FK
         string class_label FK
-        string instance_id_source "original_grouped, pattern, block5, unique, override"
+        string instance_id_source "original_grouped, pattern, block5, unique, override, training_only"
         bool verified "human-checked grouping"
     }
     SPLIT_ASSIGNMENT {
@@ -392,6 +392,7 @@ Everyday-Object-Catalog/
 │   │   ├── class_mapping.csv       #   raw label → class (key: raw, class)
 │   │   ├── image_class_overrides.csv  # per-photo class for the 5 split raw labels
 │   │   ├── instance_overrides.csv  #   object groupings fixed by review (reviewer, date)
+│   │   ├── training_only.csv       #   groupings of products another team also has; never in val or test
 │   │   ├── excluded_images.csv     #   the 3 photos v1 leaves out of training, with reasons
 │   │   ├── v2_attributes.csv       #   wrong colors and materials, replaced from v2 on
 │   │   ├── v2_class_names.csv      #   classes renamed or merged from v2 on (tape, cups, plates, jars, shoes, slippers, food containers, chargers, cricket bats)
@@ -695,7 +696,7 @@ flowchart LR
       - `data/reference/` holds the rules, one per raw label;
       - `data/processed/v1/` holds the summary, rows per (raw, class);
       - the legacy repo-root output of `clean_dataset.py`.
-- [ ] **S6 — Human relabel review, v2 release** · CPU + people · default · depends on: S5
+- [x] **S6 — Human relabel review, v2 release** · CPU + people · default · depends on: S5
   - *Context brief:* the review is the slow part. Do **one PR per team**, with its contact sheets attached.
   - *Build:* filled `instance_overrides.csv`; v2 published to `processed/v2/` with its MD5 in the manifest.
   - *Gate before v2 is released:*
@@ -707,7 +708,7 @@ flowchart LR
   - *Adds:* reviewer sign-off in each PR; `/ecc:code-review` on the overrides diff.
   - *Exit:* gate met; audit diff committed.
   - *Rollback:* the overrides file is additive; revert per team.
-  - *Status, 23 Nov 2026:* **not done; it needs people.**
+  - *Status, 25 Dec 2026:* **done: gate met and v2 released.**
     - **Prepared:** Team16 contact sheets (10 classes) and a review template in `artifacts/review/team16/`.
     - **Label corrections (23 Dec 2026):** the 3 excluded photos were compared with their neighbors and are settled for v2 in `data/reference/v2_corrections.csv`. v1 is unchanged and still leaves them out.
       - `team14_slippers (61)` is a flip-flop, so it becomes `footwear_flip_flops`.
@@ -715,9 +716,11 @@ flowchart LR
       - Wrong labels found during the review go in the same file. A photo that fits no class gets `leave_out` as its class, and v2 drops it: so far `Team16_plate51`, `52` and `56`, which show bowls, `Team16_wrist_watch1` (two watches in one photo), `Team16_plate36` (four plates in four colors) and `Team16_earphones45` and `47` (at the user's choice).
       - `team8_shoes_046` to `055` show the same shoes as Team 8's sneakers. All sneakers and shoes are one class, `footwear_shoes`, in v2 (24 Dec 2026), so one shoe cannot sit under two classes.
     - **Team16 done (25 Dec 2026):** 593 photos in 254 groups are recorded in `instance_overrides.csv`, in place of the 183 groups of 23 Dec. Another color, print or shape is another object. AI agents suggested the groups, and an independent one, given only the photos and the rules, checked them and made 9 splits and 1 join. Durvesh accepted its answers as final without viewing each group, and the `note` column says so. The photos are 96x96 pixels, so a few splits rest on small details.
-    - **Teams 1, 3, 5, 8, 9, 10, 11 and 13 done (25 Dec 2026):** recorded the same way, one independent AI agent per team, accepted as final by Durvesh without viewing each group. 45 photos are left out and 29 more changed class. Groups of a product that another team also has are not recorded, so they stay in training.
-    - **Not done:** the other 10 teams (12, 14, 15, 17, 18, 20, 22, 23, 24, 25) have AI-suggested groups that are not recorded, and no v2 was released.
-    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 45.2% of block-of-5 rows reviewed (80% needed), with 72 classes short of verified objects.
+    - **The other 18 teams done (25 Dec 2026):** recorded the same way, one independent AI agent per team, accepted as final by Durvesh without viewing each group. The agents left out 89 photos and moved 70 to another class. With the earlier decisions, `v2_corrections.csv` leaves out 129 photos of these teams. The 159 photos (67 objects) of products that another team also has are in `training_only.csv` instead: their ids follow their groups, but they never count as verified, so they stay in training.
+    - **Removed classes (25 Dec 2026, Durvesh's decision):** `bathroom_soapbox` (1 photo) and `personal_care_deodorant_stick` (1 object) could not be tested, so v2 leaves them out and has 110 classes. The hairbrush photo `Team12_Bathroom_Comb_020` is back in `personal_care_comb`; `013` stays out, because it shows two brushes of different colors.
+    - **v2 released (25 Dec 2026):** `data/processed/v2/` holds `clean.csv` (11,712 photos, 110 classes, 4,246 objects; MD5 `6a5bb66ed4e02d1418be884156aea60d`), `photo_ids.csv` and `split_change.md`. `MANIFEST.md5` lists only the photos and `Dataset.xlsx`, so `tests/data/test_clean_v2_golden.py` guards v2 instead: it rebuilds v2 and compares every file. After a change to `data/reference/`, run `objsearch clean --version v2 --write` again.
+    - **Known limits:** colors and materials were checked fully only for Team16, plus 10 Team12 combs. Some captions are outside 5–12 words.
+    - **Gate:** `objsearch review status` reports 100% of Team16 photos and 98.9% of block-of-5 rows reviewed (80% needed), and no class is short of verified objects. The gate is met. v2 has 8,123 train, 1,802 val and 1,787 test photos.
     - **Unchanged:** every reported number (85.3%, 0.751, …) still rests on v1.
 - [x] **S7 — Model + training package** · CPU tests + one Colab smoke · default · depends on: S2, S3
   - *Context brief:* the logic is in notebook cells B1–B4 and C1. It needs S2's contract for the loader and S3's macro-F1 for model selection.

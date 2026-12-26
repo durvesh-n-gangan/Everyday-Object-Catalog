@@ -16,6 +16,7 @@ from object_search.data.review import (
 )
 
 OVERRIDES_FILE = "instance_overrides.csv"
+TRAINING_ONLY_FILE = "training_only.csv"
 DEFAULT_SHEETS_DIR = Path("artifacts") / "review"
 
 
@@ -47,11 +48,13 @@ def run(args: argparse.Namespace) -> int:
                 print(f"wrote {path}")
             return 0
         overrides = load_instance_overrides(args.root / REFERENCE_DIR / OVERRIDES_FILE)
-        status = review_status(table, overrides)
+        held = load_instance_overrides(args.root / REFERENCE_DIR / TRAINING_ONLY_FILE)
+        status = review_status(table, overrides, held)
     except (DataContractError, OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     print(f"reviewed photos: {len(overrides)}")
+    print(f"training-only photos: {len(held)}")
     if status.gate_met:
         print("S6 gate met: `objsearch clean --version v2 --write` can release v2")
         return 0

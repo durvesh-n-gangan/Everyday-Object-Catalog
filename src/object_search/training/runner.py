@@ -15,6 +15,7 @@ from typing import Any
 from object_search.data.contracts import check_clean_table
 from object_search.data.dataset import PhotoDataset, make_loader
 from object_search.data.label_space import (
+    LabelSpace,
     build_label_space,
     clean_table_path,
     load_table,
@@ -23,6 +24,7 @@ from object_search.data.label_space import (
 from object_search.data.manifest import compute_md5
 from object_search.domain.records import SPLITS
 from object_search.env import collect_environment
+from object_search.evaluation.predict import CLASS_OUTPUT
 from object_search.evaluation.report import write_metrics
 from object_search.features.transforms import build_transform
 from object_search.models.checkpoint import label_config, save_file, sha256_file
@@ -33,6 +35,8 @@ from object_search.training.recipe import (
     DEFAULT_SEED,
     OVERFIT_RISE,
     Recipe,
+    label_weights,
+    logit_offsets,
     overfit_epoch,
     run_name,
 )
@@ -141,6 +145,12 @@ def run_experiment(
         )
         shuffle = generator if split == "train" else None
         loaders[split] = make_loader(photos, recipe.batch_size, shuffle, pin_memory)
+    counts = label_counts(loaders["train"].dataset.targets, task, space)
+    weights = offsets = None
+    if recipe.class_weight_power > 0:
+        weights = {k: label_weights(n, recipe.class_weight_power) for k, n in counts.items()}
+    if recipe.logit_adjustment > 0:
+        offsets = {k: logit_offsets(n, recipe.logit_adjustment) for k, n in counts.items()}
     if action == "start":  # with --overwrite, a later --resume must not find the old run's files
         files.manifest.unlink(missing_ok=True)
         files.state.unlink(missing_ok=True)
@@ -156,6 +166,8 @@ def run_experiment(
         device=device,
         state_path=files.state,
         config=config,
+        weights=weights,
+        offsets=offsets,
         resume=action == "resume",
         log=log,
     )
@@ -190,6 +202,8 @@ def run_experiment(
         "seed": experiment.seed,
         "device": device,
         "recipe": asdict(recipe),
+        "label_weights": weights,  # in the order of the label space; null = not used
+        "logit_offsets": offsets,
         "code": git_state(root),
         "environment": collect_environment(),
     }
@@ -203,6 +217,16 @@ def run_experiment(
         f"saved {files.checkpoint}"
     )
     return files
+
+
+def label_counts(targets: Any, task: str, space: LabelSpace) -> dict[str, list[int]]:
+    """Output (`class`, or an attribute group) -> number of photos of each label in `targets`."""
+    names = {CLASS_OUTPUT: space.class_names} if task == "classification" else space.attributes
+    columns = targets.reshape(-1, len(names)).T
+    return {
+        output: [int((column == i).sum()) for i in range(len(labels))]
+        for (output, labels), column in zip(names.items(), columns, strict=True)
+    }
 
 
 def pick_device(requested: str, cuda_available: bool) -> str:

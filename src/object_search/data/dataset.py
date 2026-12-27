@@ -42,7 +42,7 @@ class PhotoDataset:
             if task == "classification"
             else [space.attribute_targets(value) for value in table["attributes"]]
         )
-        self._targets = torch.tensor(targets, dtype=torch.long)
+        self.targets = torch.tensor(targets, dtype=torch.long)
         self._transform = transform
         self._photos = [_decode(root / path) for path in table["image_path"]]
 
@@ -50,7 +50,7 @@ class PhotoDataset:
         return len(self._photos)
 
     def __getitem__(self, index: int) -> tuple[Any, Any]:
-        return self._transform(self._photos[index]), self._targets[index]
+        return self._transform(self._photos[index]), self.targets[index]
 
 
 def make_loader(

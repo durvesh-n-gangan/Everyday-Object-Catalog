@@ -25,6 +25,9 @@ RECIPE = {
     "backbone_lr": 1e-3,
     "weight_decay": 0.01,
     "label_smoothing": 0.1,
+    "attribute_smoothing": 0.0,
+    "class_weight_power": 0.0,
+    "logit_adjustment": 0.0,
     "clip_norm": 1.0,
     "augment": "light",
     "layer_decay": 1.0,
@@ -37,6 +40,9 @@ MODERN = {
     "layer_decay": 0.5,
     "ema_decay": 0.9,
 }
+WEIGHTED = {**MODERN, "recipe": "weighted", "class_weight_power": 0.5}
+ADJUSTED = {**MODERN, "recipe": "adjusted", "logit_adjustment": 0.5}
+SMOOTH = {**MODERN, "recipe": "smooth", "attribute_smoothing": 0.1}
 
 
 def training_table(photos_per_object: int = 3) -> pd.DataFrame:

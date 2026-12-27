@@ -7,7 +7,7 @@ last finished epoch and ends with the same result as an uninterrupted one.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -22,7 +22,7 @@ from object_search.evaluation.predict import (
 )
 from object_search.models.checkpoint import read_file, save_file
 from object_search.models.factory import parameter_groups
-from object_search.training.losses import task_loss
+from object_search.training.losses import shift_logits, task_loss
 from object_search.training.recipe import EarlyStopping, Recipe, lr_factor
 
 
@@ -45,13 +45,30 @@ def fit(
     device: str,
     state_path: Path,
     config: Mapping[str, Any],
+    weights: Mapping[str, Sequence[float]] | None = None,
+    offsets: Mapping[str, Sequence[float]] | None = None,
     resume: bool = False,
     log: Callable[[str], None] = print,
 ) -> FitResult:
-    """Train and return the best epoch's weights. `train_loader` must have its own generator."""
+    """Train and return the best epoch's weights. `train_loader` must have its own generator.
+
+    `weights` and `offsets` (per output, one per label) change only what training minimizes. Both
+    recorded plain losses leave them out, so that runs with different recipes can be compared.
+    """
     import torch
 
     model = model.to(device)
+    smoothing = recipe.label_smoothing if task == "classification" else recipe.attribute_smoothing
+
+    def training_loss(outputs: Any, targets: Any) -> Any:
+        if label_offsets is not None:
+            outputs = shift_logits(outputs, label_offsets)
+        return task_loss(task, outputs, targets, smoothing, loss_weights)
+
+    def on_device(values: Mapping[str, Sequence[float]] | None) -> dict[str, Any] | None:
+        return values and {name: torch.tensor(v, device=device) for name, v in values.items()}
+
+    loss_weights, label_offsets = on_device(weights), on_device(offsets)
     optimizer = torch.optim.AdamW(
         parameter_groups(
             model,
@@ -96,7 +113,17 @@ def fit(
         if stopper.should_stop:
             break
         train_loss, train_loss_plain = _train_epoch(
-            model, train_loader, optimizer, scheduler, scaler, recipe, task, device, amp, average
+            model,
+            train_loader,
+            optimizer,
+            scheduler,
+            scaler,
+            training_loss,
+            recipe.clip_norm,
+            task,
+            device,
+            amp,
+            average,
         )
         outputs, targets = predict(judged, val_loader, device, amp)
         val_loss = task_loss(
@@ -108,7 +135,7 @@ def fit(
             {
                 "epoch": epoch,
                 "train_loss": train_loss,  # what training minimizes
-                "train_loss_plain": train_loss_plain,  # no label smoothing, as in val_loss
+                "train_loss_plain": train_loss_plain,  # the unchanged loss, as in val_loss
                 "val_loss": val_loss,
                 "lr": max(scheduler.get_last_lr()[:-1]),  # the backbone's; the last is the head's
                 "selection_score": epoch_score,
@@ -146,13 +173,14 @@ def _train_epoch(
     optimizer: Any,
     scheduler: Any,
     scaler: Any,
-    recipe: Recipe,
+    training_loss: Callable[[Any, Any], Any],
+    clip_norm: float,
     task: str,
     device: str,
     amp: bool,
     average: WeightAverage | None = None,
 ) -> tuple[float, float]:
-    """The mean loss over the batches: as minimized, and without label smoothing."""
+    """The mean loss over the batches: as minimized, and as the plain cross-entropy."""
     import torch
 
     model.train()
@@ -162,12 +190,12 @@ def _train_epoch(
         with torch.autocast(device_type=device, enabled=amp):
             outputs = model(photos.to(device))
             targets = targets.to(device)
-            loss = task_loss(task, outputs, targets, recipe.label_smoothing)
+            loss = training_loss(outputs, targets)
             with torch.no_grad():
                 plain += task_loss(task, outputs, targets).item()
         scaler.scale(loss).backward()
         scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), recipe.clip_norm)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), clip_norm)
         scale_before = scaler.get_scale()
         scaler.step(optimizer)
         scaler.update()

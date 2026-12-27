@@ -9,9 +9,21 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from object_search.data.label_space import build_label_space, load_table, select_dataset
+from object_search.data.label_space import (
+    LabelSpace,
+    build_label_space,
+    load_table,
+    select_dataset,
+)
 from object_search.evaluation import analysis
-from object_search.evaluation.analysis import Predictions, confusions, object_halves, reliability
+from object_search.evaluation.analysis import (
+    Predictions,
+    both_models,
+    confusions,
+    f1_by_size,
+    object_halves,
+    reliability,
+)
 from object_search.evaluation.figures import save_figures
 from object_search.evaluation.predict import score
 from object_search.evaluation.tables import report_tables
@@ -30,7 +42,9 @@ class StubRun:
     def predict(self, photos: pd.DataFrame) -> Predictions:
         if self.task == "attributes":
             colors = {"color": [0] * len(photos)}
-            return Predictions(photos, self.space, {}, score(self.task, self.space, colors, colors))
+            logits = {"color": np.eye(3)[[MODELS.index(self.model_name)] * len(photos)] * 2.0}
+            metrics = score(self.task, self.space, colors, colors)
+            return Predictions(photos, self.space, logits, metrics)
         targets = np.array(self.space.class_targets(list(photos["class_label"])))
         wrong = np.arange(len(photos)) % 3 == MODELS.index(self.model_name)
         guesses = (targets + wrong) % len(self.space.class_names)
@@ -40,6 +54,9 @@ class StubRun:
 
     def features(self, photos: pd.DataFrame) -> np.ndarray:
         return np.random.default_rng(0).normal(size=(len(photos), 4))
+
+    def heatmaps(self, photos: pd.DataFrame) -> np.ndarray:
+        return np.random.default_rng(0).random((len(photos), 7, 7))
 
     def cpu_latency(self) -> dict[str, float]:
         return {"mean_ms": 12.0}
@@ -87,7 +104,11 @@ def test_numbers_tables_and_figures_of_the_main_runs(
     assert summary["transfer"]["mobilevit_s|D1|other_teams"]["photos"] == 9
     found = summary["model_vs_model"]["D2"]
     assert (found["only_a_right"], found["only_b_right"], found["p_value"]) == (6, 6, 1.0)
-    assert summary["seeds"]["mobilevit_s"]["seeds"] == 2
+    assert summary["seeds"]["mobilevit_s|classification"]["seeds"] == 2
+    assert classes["f1_by_size"]["few"]["classes"] == 3
+    assert set(summary["both_models"]) == {
+        f"{task}|{dataset}" for task in ("classification", "attributes") for dataset in ("D1", "D2")
+    }
 
     if many_classes:  # too many for a confusion matrix, so the mistakes are shown as photos
         monkeypatch.setattr("object_search.evaluation.figures.MAX_CONFUSION_CLASSES", 2)
@@ -99,10 +120,56 @@ def test_numbers_tables_and_figures_of_the_main_runs(
         *(f"class_f1_{dataset}" for dataset in ("D1", "D2")),
         *(f"{kind}_{dataset}_{model}" for dataset in ("D1", "D2") for model in MODELS),
         *(f"features_{model}" for model in MODELS),
+        *(f"heatmaps_{model}" for model in MODELS),
     }
     tables = report_tables(summary)
     assert "| MobileViT-S | all teams (D2) | 18 | 66.7% |" in tables
-    assert tables.count("## ") == 8
+    assert tables.count("## ") == 11
+
+
+def test_two_models_together_follow_the_surer_one() -> None:
+    space = LabelSpace(("jug", "mug"), {})
+    photos = pd.DataFrame({"class_label": ["jug", "mug", "mug"]})
+    a = np.array([[4.0, 0.0], [1.0, 0.0], [5.0, 0.0]])  # right, unsure and wrong, sure and wrong
+    b = np.array([[0.0, 1.0], [0.0, 4.0], [0.0, 1.0]])
+    found = [Predictions(photos, space, {"class": logits}, {}) for logits in (a, b)]
+
+    assert both_models("classification", found)["metrics"]["accuracy"] == pytest.approx(2 / 3)
+    other = Predictions(photos, LabelSpace(("mug", "jug"), {}), {"class": b}, {})
+    with pytest.raises(ValueError, match="same labels"):
+        both_models("classification", [found[0], other])
+
+
+def test_classes_are_grouped_by_their_training_photos() -> None:
+    labels = ["pen"] * 100 + ["cup"] * 20 + ["comb"] * 19 + ["razor"] * 200
+    split = ["train"] * 139 + ["val"] * 200  # validation photos do not count
+    rows = pd.DataFrame({"class_label": labels, "split": split})
+
+    found = f1_by_size({"pen": 0.9, "cup": 0.8, "comb": 0.6, "razor": 0.2}, rows)
+
+    assert found["many"] == {"classes": 1, "f1": pytest.approx(0.9)}
+    assert found["medium"] == {"classes": 1, "f1": pytest.approx(0.8)}
+    assert found["few"] == {"classes": 2, "f1": pytest.approx(0.4)}
+
+
+def test_attributes_can_come_from_another_recipe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = write_training_repo(tmp_path)
+    monkeypatch.setattr(analysis, "LoadedRun", StubRun)
+    changed = [
+        {**run, "recipe": {**run["recipe"], "recipe": "smooth"}, "best_epoch": 9}
+        for run in runs()
+        if run["task"] == "attributes"
+    ]
+
+    summary, _ = analysis.analyze(
+        root, root, runs() + changed, "baseline", "v1", "val", "cpu", "smooth"
+    )
+
+    epochs = {key.split("|")[1]: run["best_epoch"] for key, run in summary["runs"].items()}
+    assert epochs == {"classification": 2, "attributes": 9}
+    assert summary["recipe"] == "baseline for classes, smooth for attributes"
 
 
 def test_test_photos_get_the_temperature_from_validation(

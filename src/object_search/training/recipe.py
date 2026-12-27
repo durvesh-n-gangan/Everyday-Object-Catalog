@@ -28,7 +28,10 @@ class Recipe:
     head_lr: float
     backbone_lr: float
     weight_decay: float
-    label_smoothing: float
+    label_smoothing: float  # for the class task
+    attribute_smoothing: float  # the same for the attribute task; 0 = off
+    class_weight_power: float  # a label with n photos weighs 1 / n ** power; 0 = all the same
+    logit_adjustment: float  # a head start for common labels, in training only; 0 = none
     clip_norm: float
     augment: str  # one of features.transforms.AUGMENTATIONS
     layer_decay: float  # each earlier layer learns this much slower; 1 = all at backbone_lr
@@ -44,6 +47,10 @@ class Recipe:
                 raise ValueError(f"{name} must be above 0, got {getattr(self, name)!r}")
         if self.weight_decay < 0 or not 0 <= self.label_smoothing < 1:
             raise ValueError("weight_decay must be >= 0 and label_smoothing in [0, 1)")
+        if not 0 <= self.attribute_smoothing < 1 or not 0 <= self.class_weight_power <= 1:
+            raise ValueError("attribute_smoothing must be in [0, 1), class_weight_power in [0, 1]")
+        if not 0 <= self.logit_adjustment <= 1:
+            raise ValueError("logit_adjustment must be in [0, 1]")
         if not 0 < self.layer_decay <= 1 or not 0 <= self.ema_decay < 1:
             raise ValueError("layer_decay must be in (0, 1] and ema_decay in [0, 1)")
         if not self.recipe.isidentifier():
@@ -59,6 +66,26 @@ def load_recipe(path: Path) -> Recipe:
             f"unknown settings {sorted(set(settings) - expected)}"
         )
     return Recipe(**settings)
+
+
+def label_weights(counts: Sequence[int], power: float) -> list[float]:
+    """How much a mistake on each label costs: more for labels with few photos, 1 on average.
+
+    Power 1 makes every label count the same in total, which is unstable when a label has only a
+    handful of photos. Power 0.5 (the square root) lies halfway.
+    """
+    raw = [max(1, count) ** -power for count in counts]
+    return [value * len(raw) / sum(raw) for value in raw]
+
+
+def logit_offsets(counts: Sequence[int], strength: float) -> list[float]:
+    """What training adds to each label's score: `strength` x log(share of the photos).
+
+    Common labels get a head start that disappears when the model is used, so the model must learn
+    to score rare labels higher by itself ("logit adjustment", Menon et al., 2021).
+    """
+    total = sum(max(1, count) for count in counts)
+    return [strength * math.log(max(1, count) / total) for count in counts]
 
 
 def run_name(

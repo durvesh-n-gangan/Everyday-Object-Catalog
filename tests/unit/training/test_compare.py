@@ -9,7 +9,12 @@ from typing import Any
 import pytest
 
 from object_search.cli import main
-from object_search.training.compare import compare_recipes, finished_runs, search_pair
+from object_search.training.compare import (
+    best_recipe,
+    compare_recipes,
+    finished_runs,
+    search_pair,
+)
 
 
 def manifest(model: str, recipe: str, seed: int, score: float, **changes: Any) -> dict[str, Any]:
@@ -75,6 +80,50 @@ def test_the_new_recipe_must_not_harm_attributes_or_team_16(
     assert ("but worse on" in result["reason"]) == (chosen == "baseline")
 
 
+def test_a_candidate_gets_no_credit_for_what_its_parent_gained() -> None:
+    runs = study({"a": [0.84, 0.85, 0.86], "b": [0.75, 0.76, 0.77]})
+    for model, scores in {"a": [0.84, 0.84, 0.86], "b": [0.75, 0.76, 0.77]}.items():
+        runs += [manifest(model, "weighted", 42 + i, score) for i, score in enumerate(scores)]
+
+    assert compare_recipes(runs, "weighted")["chosen"] == "weighted"  # the wrong question
+    assert compare_recipes(runs, "weighted", "modern")["chosen"] == "modern"
+
+
+def task_study(scores: dict[str, float], team16: float = 0.4) -> list[dict[str, Any]]:
+    runs = []
+    for recipe, score in scores.items():
+        for model in "ab":
+            for i in range(3):
+                value = score + i / 100
+                runs.append(manifest(model, recipe, 42 + i, value, task="attributes"))
+            d1 = 0.4 if recipe == "modern" else team16
+            runs.append(manifest(model, recipe, 42, d1, task="attributes", dataset="D1"))
+    return runs
+
+
+def test_each_task_can_choose_the_candidate_that_gains_most() -> None:
+    # The class runs got much worse, which does not matter for the attributes.
+    classes = study({"a": [0.1, 0.1, 0.1], "b": [0.1, 0.1, 0.1]})
+    runs = classes + task_study({"modern": 0.50, "weighted": 0.53, "smooth": 0.55})
+
+    result = best_recipe(runs, ["weighted", "smooth"], "modern", "attributes")
+
+    assert result["chosen"] == "smooth"
+    assert result["compared"]["weighted"]["chosen"] == "weighted"  # good too, but gained less
+    assert best_recipe(runs, ["weighted"], "modern", "classification")["chosen"] == "modern"
+    small = task_study({"modern": 0.50, "weighted": 0.505, "smooth": 0.49})
+    assert best_recipe(small, ["weighted", "smooth"], "modern", "attributes")["chosen"] == "modern"
+
+
+def test_a_task_choice_must_not_harm_team_16() -> None:
+    runs = task_study({"modern": 0.50, "smooth": 0.55}, team16=0.3)
+
+    result = best_recipe(runs, ["smooth"], "modern", "attributes")
+
+    assert result["chosen"] == "modern"
+    assert "worse on Team 16's attributes" in result["reason"]
+
+
 def test_the_search_uses_the_better_model_unless_one_is_named() -> None:
     runs = [
         manifest(model, "baseline", 42, score, task=task)
@@ -87,6 +136,9 @@ def test_the_search_uses_the_better_model_unless_one_is_named() -> None:
     assert search_pair(runs[1:])[0].startswith("b_")  # a's class run is missing
     with pytest.raises(ValueError, match="no finished modern"):
         search_pair(runs, "modern")
+    runs.append(manifest("a", "smooth", 42, 0.6, task="attributes"))
+    pair = search_pair(runs, attribute_recipe="smooth")
+    assert pair == ("a_classification_baseline_42", "a_attributes_smooth_42")
 
 
 def test_the_command_reads_one_dataset_version_and_writes_its_choice(

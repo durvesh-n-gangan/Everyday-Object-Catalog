@@ -80,12 +80,16 @@ def test_analyze_writes_tables_and_figures_once(
     assert set(classes["class_f1"]) == {"kitchen_jug", "tableware_cup", "tableware_mug"}
     assert classes["calibration"]["temperature"] > 0
     assert set(summary["model_vs_model"]) == {"D1", "D2"}
-    assert summary["seeds"][TINY_MODEL]["seeds"] == 2
+    assert summary["seeds"][f"{TINY_MODEL}|classification"]["seeds"] == 2
     assert summary["transfer"][f"{TINY_MODEL}|D1|other_teams"]["photos"] == 9
     names = {path.stem for path in (project / "results").glob("*.png")}
     assert {"scores", "reliability", "class_f1_D1", "class_f1_D2"} <= names
     assert {f"confusion_D2_{model}" for model in MODELS} <= names
     assert {f"features_{model}" for model in MODELS} <= names
+    assert {f"heatmaps_{model}" for model in MODELS} <= names
+    assert set(summary["both_models"]) == {
+        f"{task}|{data}" for task in ("classification", "attributes") for data in ("D1", "D2")
+    }
     tables = (project / "results" / "summary.md").read_text()
     assert tables == report_tables(summary)
     assert "Physical objects never seen in training" in tables

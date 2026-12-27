@@ -6,8 +6,11 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from object_search.data.captions import object_name
+from object_search.data.label_space import ATTRIBUTE_GROUPS
+from object_search.evaluation.analysis import SIZE_GROUPS
 from object_search.evaluation.figures import DATASET_NAMES, model_label
 
+TASK_NAMES = {"classification": "Object class", "attributes": "Attributes"}
 PLACES = {"team16": "Team 16's photos", "other_teams": "Other teams' photos"}
 
 
@@ -43,16 +46,42 @@ def report_tables(summary: Mapping[str, Any]) -> str:
             model_label(model),
             DATASET_NAMES[dataset],
             *(
-                f"{run['metrics'][g]['accuracy']:.1%} / {run['metrics'][g]['macro_f1']:.3f}"
-                if run["metrics"].get(g, {}).get("n")
-                else "-"
-                for g in ("color", "material", "condition", "size")
+                f"{size['f1']:.3f} ({size['classes']} classes)" if size else "-"
+                for size in (run["f1_by_size"].get(name) for name in SIZE_GROUPS)
             ),
         )
+        for (model, _, dataset), run in classes.items()
+    ]
+    header = "Model|Dataset|100 or more|20 to 99|Fewer than 20"
+    parts.append(_table("F1 by the number of training photos of a class", header, rows))
+
+    rows = [
+        (model_label(model), DATASET_NAMES[dataset], *_attribute_cells(run["metrics"]))
         for (model, _, dataset), run in attributes.items()
     ]
     header = "Model|Dataset|Color|Material|Condition|Size"
     parts.append(_table("Attributes (accuracy / macro-F1)", header, rows))
+
+    together = {tuple(k.split("|")): found for k, found in sorted(summary["both_models"].items())}
+    rows = [
+        (
+            DATASET_NAMES[dataset],
+            f"{found['metrics']['accuracy']:.1%}",
+            f"{found['metrics']['macro_f1_all_classes']:.3f}",
+            f"{found['macro_f1']:.3f}",
+        )
+        for (task, dataset), found in together.items()
+        if task == "classification"
+    ]
+    header = "Dataset|Accuracy|Macro-F1, all classes|Macro-F1, classes with photos"
+    parts.append(_table("Both models together, object class", header, rows))
+    rows = [
+        (DATASET_NAMES[dataset], *_attribute_cells(found["metrics"]))
+        for (task, dataset), found in together.items()
+        if task == "attributes"
+    ]
+    header = "Dataset|Color|Material|Condition|Size"
+    parts.append(_table("Both models together, attributes (accuracy / macro-F1)", header, rows))
 
     rows = [
         (
@@ -96,10 +125,16 @@ def report_tables(summary: Mapping[str, Any]) -> str:
     parts.append(_table("Most common mistakes (all teams)", "Model|True|Guessed|Photos", rows))
 
     rows = [
-        (model_label(model), found["seeds"], f"{found['mean']:.3f}", f"{found['std']:.3f}")
-        for model, found in summary["seeds"].items()
+        (
+            model_label(key.split("|")[0]),
+            TASK_NAMES[key.split("|")[1]],
+            found["seeds"],
+            f"{found['mean']:.3f}",
+            f"{found['std']:.3f}",
+        )
+        for key, found in summary["seeds"].items()
     ]
-    header = "Model|Seeds|Mean macro-F1|Standard deviation"
+    header = "Model|Task|Seeds|Mean macro-F1|Standard deviation"
     parts.append(_table("Repeated training (validation, all teams)", header, rows))
 
     rows = [
@@ -127,6 +162,15 @@ def report_tables(summary: Mapping[str, Any]) -> str:
     header = "Model|Temperature|Error before|Error after"
     parts.append(_table("Confidence error (ECE, lower is better)", header, rows))
     return "\n".join(part for part in parts if part)
+
+
+def _attribute_cells(metrics: Mapping[str, Any]) -> list[str]:
+    return [
+        f"{metrics[group]['accuracy']:.1%} / {metrics[group]['macro_f1']:.3f}"
+        if metrics.get(group, {}).get("n")
+        else "-"
+        for group in ATTRIBUTE_GROUPS
+    ]
 
 
 def _table(title: str, header: str, rows: Iterable[tuple]) -> str:

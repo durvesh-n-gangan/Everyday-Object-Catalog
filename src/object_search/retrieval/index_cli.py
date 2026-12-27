@@ -21,6 +21,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dataset-version", required=True, help="e.g. v2")
     parser.add_argument("--split", choices=("val", "test"), default="val", help="photos to search")
     parser.add_argument("--recipe", default=BASELINE)
+    parser.add_argument("--attribute-recipe", help="for the attribute run (default: --recipe)")
     parser.add_argument("--model", help="model name (default: the best one on validation photos)")
     parser.add_argument("--output", type=Path, required=True, help="folder of the index")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
@@ -42,7 +43,7 @@ def run(args: argparse.Namespace) -> int:
         root = Path(".")
         device = pick_device(args.device, torch.cuda.is_available())
         runs = finished_runs(args.checkpoints, args.dataset_version)
-        names = search_pair(runs, args.recipe, args.model)
+        names = search_pair(runs, args.recipe, args.model, args.attribute_recipe)
         class_run, attribute_run = (args.checkpoints / f"{name}.pth" for name in names)
         source = {
             "split": args.split,

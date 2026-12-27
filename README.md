@@ -13,7 +13,7 @@ The current code is the `object_search` package in `src/`, which replaces the or
 
 | Notebook | What it does | Where |
 |---|---|---|
-| [`notebooks/final_project.ipynb`](notebooks/final_project.ipynb) | trains, evaluates, builds the search, saves one zip file | Kaggle, GPU T4 x2, estimated 6 hours after the first run, 9 without it |
+| [`notebooks/final_project.ipynb`](notebooks/final_project.ipynb) | trains, evaluates, builds the search, saves one zip file | Kaggle, GPU T4 x2, 7 hours after the first run, about 10 without it |
 | [`notebooks/demo.ipynb`](notebooks/demo.ipynb) | describes a photo and finds photos by text, with the final models | your own computer |
 
 1. On Kaggle, import `final_project.ipynb` and choose **GPU T4 x2** and **Internet → On**. With **Add
@@ -36,6 +36,52 @@ The current code is the `object_search` package in `src/`, which replaces the or
 The notebook clones the `main` branch from GitHub. To try a branch before merging it, push it and put
 its name in `BRANCH` in the first code cell.
 
+## Results
+
+Final models, trained on Kaggle on 26 and 27 December 2026. All scores are on test photos of objects
+that no model saw in training. D1 is Team 16's own dataset (10 classes, 49 test photos), D2 is the
+dataset of all teams (110 classes, 1,756 test photos). Macro-F1 counts every class equally.
+
+| Model | D1 accuracy | D1 macro-F1 | D2 accuracy | D2 macro-F1 |
+|---|---|---|---|---|
+| MobileViT-S | 95.9% | 0.970 | 84.3% | 0.720 |
+| DeiT-Tiny | 91.8% | 0.929 | 86.0% | 0.735 |
+| Both models together | 95.9% | 0.970 | 87.4% | 0.763 |
+
+- The difference between the two models on D2 is not clearly larger than chance (McNemar p = 0.053).
+- "Both models together" averages their probabilities, so it takes the time of both.
+
+Attributes on D2, accuracy / macro-F1:
+
+| Model | Color | Material | Condition | Size |
+|---|---|---|---|---|
+| MobileViT-S | 65.5% / 0.552 | 81.2% / 0.714 | 65.7% / 0.427 | 65.4% / 0.610 |
+| DeiT-Tiny | 67.0% / 0.563 | 82.9% / 0.761 | 65.5% / 0.427 | 64.4% / 0.609 |
+
+Text search over the D2 test photos, 50 queries:
+
+| Method | Precision@5 | Recall@10 | mAP |
+|---|---|---|---|
+| MobileViT-S | 0.776 | 0.553 | 0.730 |
+| DeiT-Tiny | 0.784 | 0.563 | 0.721 |
+| CLIP, not trained on these photos | 0.556 | 0.364 | 0.450 |
+
+The final models use the **modern** recipe. Three more ideas were tried, and none passed the rule that
+was fixed before the runs. Macro-F1 on D2 validation photos, mean of 3 seeds:
+
+| For | Recipe | MobileViT-S | DeiT-Tiny |
+|---|---|---|---|
+| Classes | **modern (kept)** | 0.769 | 0.771 |
+| Classes | weighted | 0.787 | 0.770 |
+| Classes | adjusted | 0.776 | 0.760 |
+| Attributes | **modern (kept)** | 0.558 | 0.569 |
+| Attributes | weighted | 0.572 | 0.562 |
+| Attributes | smooth | 0.563 | 0.569 |
+
+The test photos were scored twice, before and after these ideas were tried. The models were the same
+both times, and so were their scores. "Both models together" was added after the first scoring. The
+trained models are not in this repository because of their size.
+
 ## Project overview
 
 The repository is designed for a multi-task image understanding problem:
@@ -48,8 +94,8 @@ The repository is designed for a multi-task image understanding problem:
 | Version | Where | Dataset | Status |
 |---|---|---|---|
 | 1st, July 2026 | `DL.ipynb` (three copies of the training loop) | uncleaned | old; a review found 62 problems |
-| 2nd, July 2026 | `DL_patched.ipynb` | v1 | old; gave the reported results (85.3%, macro-F1 0.751) |
-| **3rd, December 2026** | **`src/object_search/training/`** | **v1 or v2** | **current: use this one** |
+| 2nd, July 2026 | `DL_patched.ipynb` | v1 | old; 85.3% and macro-F1 0.751, on validation photos of v1, so not comparable with the [results](#results) above |
+| **3rd, December 2026** | **`src/object_search/training/`** | **v1 or v2** | **current: gave the [final results](#results) on v2** |
 
 `notebooks/final_project.ipynb` runs the current version from start to finish.
 `notebooks/train_kaggle.ipynb` and `notebooks/train_colab.ipynb` only train the 8 main runs.
@@ -195,8 +241,8 @@ uv run objsearch train --config configs/train/mobilevit_s.toml --task classifica
 ```
 
 Each run writes a checkpoint, a history, a loss graph and a manifest (data MD5, git commit, library
-versions) to `artifacts/checkpoints/`. Training stops after 3 epochs in which neither macro-F1 nor
-validation loss improved, and the epoch with the best macro-F1 is kept. The graph compares training
+versions) to `artifacts/checkpoints/`. Training stops after 3 epochs (5 with the modern recipe) in
+which neither macro-F1 nor validation loss improved, and the epoch with the best macro-F1 is kept. The graph compares training
 and validation loss, and marks where validation loss is over 10% above its lowest value, a sign of
 overfitting. Add `--resume` to continue an interrupted run. An existing run is never
 replaced unless you pass `--overwrite`. Full training needs a GPU. Use either notebook:
@@ -210,7 +256,7 @@ There are five recipes in `configs/train/`, each the same for both models. The *
 (`*_modern.toml`) adds slower learning for earlier layers, averaged weights and stronger
 augmentation that never changes colors. `objsearch compare-recipes` chooses it only if both models
 improve on validation photos by more than seeds differ, and only if its attribute models and
-Team 16 models did not get worse.
+Team 16 models did not get worse. It passed, so the [final results](#results) use it.
 
 Three more each change one setting of the modern recipe. **weighted** makes mistakes on labels with
 few training photos cost more (1 / √photos). **adjusted** gives common classes a head start during

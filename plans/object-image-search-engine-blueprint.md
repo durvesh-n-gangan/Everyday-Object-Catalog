@@ -1,6 +1,6 @@
 # Blueprint: Object Image Search Engine (Everyday Object Catalog)
 
-> **Status:** planning only. No implementation code, no branches, and no commits until the plan is confirmed (the `/ecc:plan` gate).
+> **Status, 27 Dec 2026:** steps S1–S11 are done; S12 and S13 are not built (see their status lines). The final results are in the README. Sections 0–4 describe the project as it was on 18 Nov 2026.
 > **Generated:** 18 Nov 2026, with the ECC `blueprint` skill, from the code in this repo. Reviewed by the `ecc:architect` and `ecc:planner` agents (see the review log at the end).
 > **Git mode:** git with remote `origin` → `github.com/durvesh-n-gangan/Everyday-Object-Catalog` on branch `main`. The GitHub CLI (`gh`) is **not installed**, so each step uses its own branch, with PRs opened by hand (or install `gh` to automate this).
 > **Legend:** 🟢 **Exists today** = in the repo now. 🔵 **Proposed** = smallest addition needed to make it production-ready.
@@ -610,7 +610,7 @@ flowchart LR
     - **Python:** 3.12 is pinned for local work. Colab's version was never recorded, so `objsearch env` reports it.
     - **CI:** green on GitHub for commit `8ad6ab1` (Actions run 45206683010).
     - **GPU-runtime check:** done on Kaggle instead of Colab, 23 Dec 2026. The lockfile installed, all 11,849 data files matched, and `objsearch env` reported Python 3.12.3, torch 2.15.0+cu132, CUDA 13.2 and a Tesla T4.
-- [ ] **S2 — Cleaning package + v1 golden tests** · CPU · default · depends on: S1
+- [x] **S2 — Cleaning package + v1 golden tests** · CPU · default · depends on: S1
   - *Context brief:* `clean_dataset.py` holds the logic. A dry run on 18 Nov 2026 reproduced 11,848 rows, 118 classes and val 2,429. Five raw labels are resolved by file-number ranges (lines 197–227), and the mapping file repeats 3 pairs.
   - *Build:*
     - `data/ingest|dedupe|labels|attributes|instances|split|contracts|audit` and `objsearch clean --dry-run|--apply`.
@@ -635,7 +635,7 @@ flowchart LR
       - `objsearch clean` reports by default; `--write` writes the outputs and `--quarantine` moves duplicates.
       - The pandera contract is hand-written in `data/contracts.py`.
     - **Object count:** the v1 table has 2,502 objects (2,501 after the 3 excluded photos).
-- [ ] **S3 — Evaluation package** · CPU · default · depends on: S1
+- [x] **S3 — Evaluation package** · CPU · default · depends on: S1
   - *Context brief:* macro-F1 has two conventions (0.751 counts the class with no val photos as 0; 0.758 skips it). McNemar, object-level, calibration and latency numbers live only in notes.
   - *Build:* `evaluation/*`, reporting both conventions with one marked primary; everything writes JSON with its dataset version.
   - *TDD:*
@@ -648,7 +648,7 @@ flowchart LR
     - **Modules:** `evaluation/` metrics (both macro-F1 conventions, as `macro_f1_all_classes` and `macro_f1_seen_classes`), object-level counts, calibration (scipy instead of torch LBFGS), McNemar, seed summary and a latency timer.
     - **Output:** JSON tagged with the dataset version, plus `objsearch evaluate --predictions`.
     - **Check:** the seed-summary test reproduces the saved study's 0.754 ± 0.007.
-- [ ] **S4 — CLIP encoder fix + scorer** · CPU · default · depends on: S1
+- [x] **S4 — CLIP encoder fix + scorer** · CPU · default · depends on: S1
   - *Context brief:* the saved P@5 = 0.0 comes from `transformers` API drift. The fix (explicit towers + projections) was never run. The fine-tuned scorer exists only inside notebook cells.
   - *Build:* `retrieval/clip_encoder` (pinned revision, safetensors, offline load from `artifacts/weights/`) and `retrieval/scorer` (pure tensor maths).
   - *TDD:*
@@ -663,7 +663,7 @@ flowchart LR
       - Tiny-model tests pass under transformers 5.27; they are skipped in CI, which has no torch.
       - The real-weights `network` test passed on this Mac: Team16 mug, keyboard and backpack photos each matched their own text.
       - This is a sanity check, not a benchmark; S11 measures retrieval.
-- [ ] **S5 — Review tooling + v2 split code** · CPU · **strongest tier** · depends on: S2
+- [x] **S5 — Review tooling + v2 split code** · CPU · **strongest tier** · depends on: S2
   - *Context brief:* 9,779 rows use the guessed blocks-of-5 rule; only teams 8, 13 and 15 (1,790 rows) were checked. Team16 mugs leak (photos 1, 21, 22 in train; 47, 48 in val).
   - *Build:*
     - Contact-sheet generator per team and class.
@@ -755,24 +755,27 @@ flowchart LR
       - Validation loss is averaged over photos, not batches, so it differs slightly from the notebook's histories. It does not affect which epoch is kept.
       - **Stopping and loss graphs (26 Dec 2026, before S8):** a run stops after 3 epochs in which neither macro-F1 nor validation loss improved; before, only macro-F1 counted, as in the notebook. On the 12 saved v1 histories the new rule stops 9 at the same epoch and would have let 3 go on, among them DeiT-Tiny on D2 with seed 43, which had just reached its lowest validation loss. The best epoch is still the one with the best macro-F1. Each run also writes `<run>_curves.png` and records the training loss without label smoothing (`train_loss_plain`), so that it can be compared with validation loss. The graph and the manifest mark where validation loss is more than 10% above its lowest value (the "generalization loss" rule). That is a warning, not a stop: stopping there would have cost the DeiT-Tiny attribute model on D2 its best epoch (macro-F1 0.451 instead of 0.474).
       - **Not done:** the settings themselves were never tuned; both models use one fixed recipe.
-- [ ] **S8 — Retrain the 8 main runs on v2** · **GPU (Colab or Kaggle)** · default · depends on: S6, S7
+- [x] **S8 — Retrain the 8 main runs on v2** · **GPU (Colab or Kaggle)** · default · depends on: S6, S7
   - *Build:* the 2 models × 2 tasks × D1/D2 on v2, resumable across sessions, with checkpoints saved to Drive (Colab) or the notebook version's output (Kaggle).
   - *TDD:* none new; S7's tests cover the code. The run manifest must show v2's MD5 and the locked versions.
   - *Adds:* `/ecc:verification-loop` on the manifest check only.
   - *Exit:* 8 checkpoints + histories with manifests, on Drive or in Kaggle's output.
   - *Rollback:* v1 checkpoints stay in the artifact store.
-  - *Status, 26 Dec 2026:* **ready to run, not run yet.** `notebooks/final_project.ipynb` does S8–S11 in one go on Kaggle (T4 x2, one run per GPU).
+  - *Status, 27 Dec 2026:* **done.** `notebooks/final_project.ipynb` did S8–S11 on Kaggle in two sessions (T4 x2, one run per GPU), 60 runs in all. The 8 final models use the modern recipe.
     - **Second recipe, an extra:** `configs/train/*_modern.toml` (layer-wise learning rates, averaged weights, stronger augmentation without color changes). `objsearch compare-recipes` picks it only if both models gain on validation photos (D2 classes, seeds 42–44) by more than the seeds differ on average, and drops it again if its attribute or Team 16 runs are worse by more than that. The 8 main runs use the baseline, whose weights are bit-identical to before this change on a tiny CPU run.
     - **First run, 26 Dec 2026:** finished in 2.8 hours. The modern recipe was chosen (average gain +0.0233, spread between seeds 0.0158). Test photos, D2 classes: DeiT-Tiny 86.0% (macro-F1 0.735), MobileViT-S 84.3% (0.720), McNemar p = 0.053.
-    - **Second run, prepared 27 Dec 2026, not run yet:** three candidates, each one setting away from the modern recipe: `weighted` (loss weight 1 / √training photos per label), `adjusted` (logit adjustment 0.5, classes only) and `smooth` (label smoothing 0.1 for the attributes). They are compared with `modern`, on validation photos, seeds 42–44, separately for classes and attributes. Classes weigh `weighted` against `adjusted`, attributes `weighted` against `smooth`; the largest gain wins if several pass. The rule was fixed before the run. It scores the test photos a second time, which the report must say. The strength 0.5 of `adjusted` was picked after logit adjustment was tried on finished models: there, 1.0 lowered macro-F1 for both.
+    - **Second run, 27 Dec 2026:** finished in 7.0 hours. **No candidate passed, so the final models are those of the first run.** There were three candidates, each one setting away from the modern recipe: `weighted` (loss weight 1 / √training photos per label), `adjusted` (logit adjustment 0.5, classes only) and `smooth` (label smoothing 0.1 for the attributes). They are compared with `modern`, on validation photos, seeds 42–44, separately for classes and attributes. Classes weigh `weighted` against `adjusted`, attributes `weighted` against `smooth`; the largest gain wins if several pass. The rule was fixed before the run. The test photos were scored a second time, with the same models and the same scores; the report says so. The strength 0.5 of `adjusted` was picked after logit adjustment was tried on finished models: there, 1.0 lowered macro-F1 for both.
+      - *Classes* (validation macro-F1, mean of 3 seeds, MobileViT-S / DeiT-Tiny): modern 0.769 / 0.771, `weighted` 0.787 / 0.770, `adjusted` 0.776 / 0.760. Neither improved both models.
+      - *Attributes:* modern 0.558 / 0.569, `weighted` 0.572 / 0.562, `smooth` 0.563 / 0.569. `smooth` improved both, but by 0.003 on average against a spread between seeds of 0.006.
+      - *Same scores for `weighted` and `adjusted` on D1:* checked, not a bug. Both made the same guesses on the 121 validation photos.
     - **Measured on validation photos with the first run's models and left out:** mirroring at test time (macro-F1 −0.002 for both models), logit adjustment after training (helps MobileViT-S, hurts DeiT-Tiny), CLIP similarity added to the text search (P@5 +0.02 at best over 50 queries, not the same weight for both models).
     - **Not used:** a CLIP teacher or CLIP features. The course asks for ImageNet-pretrained models that are fine-tuned.
-- [ ] **S9 — Seed study + full evaluation** · **GPU (Colab)** · default · depends on: S8
+- [x] **S9 — Seed study + full evaluation** · **GPU (Colab)** · default · depends on: S8
   - *Build:* seeds 43/44 for D2 classification; the full evaluation (val for selection, **test reported once**); transfer matrix, object-level, calibration, McNemar, CPU latency, all to JSON; an old-vs-new comparison table.
   - *Exit:* no notes-only numbers remain.
   - *Rollback:* none needed; additive.
-  - *Status, 26 Dec 2026:* **code done** (`objsearch analyze`), tried on the v1 models, where it gives the known results (MobileViT-S on D2: 85.3%). The v2 numbers wait for S8.
-- [ ] **S10 — Search index** · CPU · default · depends on: S8, S4
+  - *Status, 26 Dec 2026:* **code done** (`objsearch analyze`), tried on the v1 models, where it gives the known results (MobileViT-S on D2: 85.3%). **Done on v2, 27 Dec 2026:** `results/final_test_modern_modern` in the Kaggle output has every number; the main ones are in the README. The old 85.3% was measured on v1 validation photos with 118 classes, so it cannot be compared directly with the new test scores.
+- [x] **S10 — Search index** · CPU · default · depends on: S8, S4
   - *Build:* `objsearch build-index` with CLIP vectors from the pinned snapshot and a manifest. It builds two indexes:
     - **v1 val pool, from the existing v1 D2 checkpoints**, for S11's regression check;
     - **v2 test pool, from the S8 checkpoints**, for the benchmark and for serving.
@@ -781,15 +784,15 @@ flowchart LR
     - The cache invalidates when the checkpoint or pool hash changes.
     - A load time under 2 s on CPU.
   - *Rollback:* rebuild from the previous manifest.
-  - *Status, 26 Dec 2026:* **code done** (`objsearch build-index`). An index with the same checkpoints, data, split and CLIP version is not rebuilt.
-- [ ] **S11 — Retrieval re-benchmark** · CPU · default · depends on: S10
+  - *Status, 26 Dec 2026:* **code done** (`objsearch build-index`). An index with the same checkpoints, data, split and CLIP version is not rebuilt. **Done on v2, 27 Dec 2026:** `index/best` in the Kaggle output, over the 1,756 test photos.
+- [x] **S11 — Retrieval re-benchmark** · CPU · default · depends on: S10
   - *Build:* `retrieval/benchmark`.
   - *TDD:*
     - `@data` regression: the old D2 MobileViT-S checkpoints on the v1 val pool reproduce P@5 0.728 and R@10 0.484 (±0.005).
     - Then the new checkpoints and CLIP on the v2 test pool.
   - *Exit:* a valid CLIP P@5 / R@10 and fine-tuned scores on v2 test, in JSON.
   - *Rollback:* trivial.
-  - *Status, 26 Dec 2026:* **code done** (`objsearch benchmark`, `search`, `predict`). The regression is met on this Mac's GPU: with the notebook's 50 queries, P@5 0.728 and R@10 0.4843, the saved values. The new query builder breaks ties by name, so 46 of its 50 queries are the notebook's. On those photos CLIP zero-shot gets P@5 0.468 (new queries); the old 0.0 was a bug. The v2 test numbers wait for S8.
+  - *Status, 26 Dec 2026:* **code done** (`objsearch benchmark`, `search`, `predict`). The regression is met on this Mac's GPU: with the notebook's 50 queries, P@5 0.728 and R@10 0.4843, the saved values. The new query builder breaks ties by name, so 46 of its 50 queries are the notebook's. On those photos CLIP zero-shot gets P@5 0.468 (new queries); the old 0.0 was a bug. **Done on v2, 27 Dec 2026** (test photos, 50 queries; P@5 / R@10): DeiT-Tiny 0.784 / 0.563, MobileViT-S 0.776 / 0.553, CLIP zero-shot 0.556 / 0.364.
 - [ ] **S12 — Inference API + mounted UI** · CPU · **strongest tier** · depends on: S10
   - *Build:* `serving/*` per §4.1–4.3, with Gradio mounted at `/ui`.
   - *TDD:*

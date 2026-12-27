@@ -8,6 +8,7 @@ from importlib.metadata import entry_points
 
 import pytest
 
+from object_search import cli
 from object_search.cli import main
 
 ALL_COMMANDS = [
@@ -50,19 +51,16 @@ def test_unknown_command_is_rejected() -> None:
     assert exc.value.code == 2
 
 
-@pytest.mark.parametrize(
-    ("command", "step"),
-    [
-        ("serve", "S12"),
-    ],
-)
-def test_planned_commands_name_their_step(
-    command: str, step: str, capsys: pytest.CaptureFixture[str]
+def test_a_planned_command_names_its_step(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main([command]) == 2
+    later = cli.Command("object_search.not_there", "S99", "A later step")
+    monkeypatch.setattr(cli, "COMMANDS", {"later": later})
+
+    assert main(["later"]) == 2
 
     err = capsys.readouterr().err
-    assert step in err
+    assert "S99" in err
     assert "not built yet" in err
 
 

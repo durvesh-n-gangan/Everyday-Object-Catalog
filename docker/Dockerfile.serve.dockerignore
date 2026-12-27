@@ -1,0 +1,13 @@
+# Only what the image needs is sent to Docker; everything else stays out.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!images
+!artifacts/final_2/checkpoints
+!artifacts/final_2/index
+!artifacts/weights
+!artifacts/smoke
+**/__pycache__
+**/.DS_Store

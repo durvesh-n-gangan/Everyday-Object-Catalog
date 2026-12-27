@@ -195,6 +195,7 @@ Dependencies are pinned in `uv.lock` (Python 3.12). The deep-learning libraries 
 ```bash
 uv sync                    # base + dev tools
 uv sync --extra ml         # add torch, torchvision, timm, transformers, torchmetrics
+uv sync --extra ml --extra serve  # and the web API
 uv run objsearch --help    # list commands; later ones say which step builds them
 uv run objsearch data verify      # check Dataset.xlsx and every photo against data/MANIFEST.md5
 uv run pytest                     # tests (CI skips the `network` and `gpu` markers)
@@ -297,6 +298,48 @@ uv run objsearch demo --index artifacts/index --checkpoints $R    # http://127.0
 - With the notebook's saved models, the search gives its saved scores: precision@5 0.728 and
   recall@10 0.484 (`tests/data/test_search_parity.py`). CLIP's old score of 0.0 was a bug; on the
   same photos it now gets 0.468.
+
+### Web API and Docker (steps S12 and S13)
+
+```bash
+uv sync --extra ml --extra serve
+uv run objsearch serve --index artifacts/final_2/index/best --checkpoints artifacts/final_2/checkpoints
+```
+
+This opens the page at http://127.0.0.1:8000/ui and answers these requests:
+
+| Request | What it does |
+|---|---|
+| `GET /v1/health` | the models, the data version and whether CLIP is loaded |
+| `GET /v1/classes`, `GET /v1/attributes` | every class and value the models know |
+| `POST /v1/search` | photos for `{"query": "blue water bottle"}` or `{"fields": {"class_label": "tableware_cup", "color": "blue"}}`, with `k` up to 50 |
+| `POST /v1/predict` | class and attributes of an uploaded JPEG or PNG (form field `image`, at most 5 MB) |
+| `GET /v1/images/{image_id}` | one photo from the search results |
+
+```bash
+curl -F image=@photo.jpg http://127.0.0.1:8000/v1/predict
+```
+
+- Without a key it answers only this computer. To answer others, set `OBJSEARCH_API_KEY` (16 characters
+  or more) and add `--host 0.0.0.0`; clients then send the key in the `X-API-Key` header. The key is not
+  encrypted on the way, so put HTTPS in front before using it over the internet.
+- Each client gets 30 searches and photos per minute (`--rate-limit`). Uploads are never stored.
+  Clients are told apart by address, so behind Docker or an HTTPS proxy they may all share one limit.
+- Speed on an Apple-silicon Mac, 200 requests one after another with no rate limit, 95th percentile: 1 ms
+  for a search by fields, 7 ms for free text with CLIP, and 14 ms (DeiT-Tiny) or 69 ms (MobileViT-S) for
+  a photo.
+
+The Docker image holds the models, the photos and CLIP, and needs no internet once built. Build it on a
+computer that has the `artifacts/` folder:
+
+```bash
+docker build -f docker/Dockerfile.serve -t object-search .
+export OBJSEARCH_API_KEY="$(openssl rand -hex 16)"; echo "$OBJSEARCH_API_KEY"
+docker run --rm -p 127.0.0.1:8000:8000 -e OBJSEARCH_API_KEY object-search
+```
+
+The page asks for the key at the first search. The image contains the class photos, so do not push it to
+a public registry. GitHub builds and tries the image with tiny models on every push.
 
 ### Checking a Colab runtime against the lockfile
 

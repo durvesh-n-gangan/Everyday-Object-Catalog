@@ -1,6 +1,6 @@
 # Blueprint: Object Image Search Engine (Everyday Object Catalog)
 
-> **Status, 27 Dec 2026:** steps S1–S11 are done; S12 and S13 are not built (see their status lines). The final results are in the README. Sections 0–4 describe the project as it was on 18 Nov 2026.
+> **Status, 27 Dec 2026:** steps S1–S12 are done; S13 is written, but its Docker image has not been built yet (see its status line). The final results are in the README. Sections 0–4 describe the project as it was on 18 Nov 2026.
 > **Generated:** 18 Nov 2026, with the ECC `blueprint` skill, from the code in this repo. Reviewed by the `ecc:architect` and `ecc:planner` agents (see the review log at the end).
 > **Git mode:** git with remote `origin` → `github.com/durvesh-n-gangan/Everyday-Object-Catalog` on branch `main`. The GitHub CLI (`gh`) is **not installed**, so each step uses its own branch, with PRs opened by hand (or install `gh` to automate this).
 > **Legend:** 🟢 **Exists today** = in the repo now. 🔵 **Proposed** = smallest addition needed to make it production-ready.
@@ -793,7 +793,7 @@ flowchart LR
   - *Exit:* a valid CLIP P@5 / R@10 and fine-tuned scores on v2 test, in JSON.
   - *Rollback:* trivial.
   - *Status, 26 Dec 2026:* **code done** (`objsearch benchmark`, `search`, `predict`). The regression is met on this Mac's GPU: with the notebook's 50 queries, P@5 0.728 and R@10 0.4843, the saved values. The new query builder breaks ties by name, so 46 of its 50 queries are the notebook's. On those photos CLIP zero-shot gets P@5 0.468 (new queries); the old 0.0 was a bug. **Done on v2, 27 Dec 2026** (test photos, 50 queries; P@5 / R@10): DeiT-Tiny 0.784 / 0.563, MobileViT-S 0.776 / 0.553, CLIP zero-shot 0.556 / 0.364.
-- [ ] **S12 — Inference API + mounted UI** · CPU · **strongest tier** · depends on: S10
+- [x] **S12 — Inference API + mounted UI** · CPU · **strongest tier** · depends on: S10
   - *Build:* `serving/*` per §4.1–4.3, with Gradio mounted at `/ui`.
   - *TDD:*
     - Contract tests for every endpoint and error code with stub models.
@@ -805,13 +805,14 @@ flowchart LR
   - *Adds:* `/ecc:security-review`.
   - *Exit:* on this Mac's CPU, single worker, over 200 requests: p95 ≤ 50 ms for `/v1/search` with fields, ≤ 200 ms for text search, and ≤ 400 ms for `/v1/predict`. These are targets: the notes measured 55–106 ms per model per photo, and predict runs two models.
   - *Rollback:* the demo notebook remains.
-  - *Status, 26 Dec 2026:* the API is not built. `objsearch demo` is a small local page (standard library only, this computer only) that meets the course's "minimal UI"; `notebooks/demo.ipynb` is the demo notebook.
+  - *Status, 27 Dec 2026:* built (`objsearch serve`). Measured over 200 requests with the rate limit off, p95: fields 0.7 ms, text 7.3 ms, predict 13.6 ms with DeiT-Tiny and 68.9 ms with MobileViT-S. Security review done; accepted: a photo may have up to 50 million pixels (about 150 MB while it is opened, two at a time), and clients behind one proxy share a rate limit. The page is the demo page moved to `/ui` instead of Gradio: it needs no extra libraries and can run under a strict content policy. `/v1/health` stays open without a key, for Docker's health check. Results also carry the caption, and errors 403, 405 and 408 were added. `/v1/classes` gives a readable `name` instead of `off_pool`, because the index does not know which classes are off-pool.
 - [ ] **S13 — Docker, docs, report** · CPU · default · depends on: S9, S11, S12
   - *Build:* `Dockerfile.serve` (checkpoints + pinned CLIP inside, offline); README; the report and interview notes updated with the S9/S11 numbers.
   - *TDD:* an end-to-end smoke test: the container starts, `/v1/health` returns 200, one search returns 5 results.
   - *Adds:* `/ecc:save-session`.
   - *Exit:* one command starts the service; CI green.
   - *Rollback:* tag the previous release.
+  - *Status, 27 Dec 2026:* `docker/Dockerfile.serve` and a CI job that builds and tries it with tiny models are written, but no image has been built yet: the Mac used has no Docker, so the same steps were only rehearsed in a clean Python environment. Tick this step when the CI job passes. The report is complete.
 
 ### Session prompts (one step per session; each is self-contained)
 

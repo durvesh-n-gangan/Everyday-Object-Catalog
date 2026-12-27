@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,11 @@ from object_search.retrieval.scorer import top_k
 TRAINING_PHOTO_SIZE = 96  # every dataset photo is 96 x 96, so new photos are shrunk to match
 MAX_PHOTO_PIXELS = 50_000_000
 TOP_CLASSES = 3
+REMEMBERED_TEXTS = 256
+
+
+class PhotoTooLargeError(ValueError):
+    """The photo has more pixels than this project opens."""
 
 
 @dataclass(frozen=True)
@@ -64,6 +70,14 @@ class Catalog:
         self._class_model = class_model
         self._attribute_model = attribute_model
         self._clip = clip
+        self._text_vector = lru_cache(REMEMBERED_TEXTS)(self._encode_text)
+
+    @property
+    def has_clip(self) -> bool:
+        return self._clip is not None
+
+    def _encode_text(self, text: str) -> np.ndarray:
+        return self._clip.encode_texts([text])[0]
 
     @classmethod
     def load(
@@ -94,10 +108,19 @@ class Catalog:
         elif self._clip is None:
             raise ValueError(f"no known object in {text!r}; name one, e.g. 'blue water bottle'")
         else:
-            vector = self._clip.encode_texts([text])[0]
-            method, scores = "clip", self.index.text_scores(vector)
+            method, scores = "clip", self.index.text_scores(self._text_vector(text))
+        return SearchAnswer(query, method, self._hits(scores, k))
+
+    def search_fields(
+        self, class_label: str, color: str | None = None, material: str | None = None, k: int = 5
+    ) -> SearchAnswer:
+        """The same search for a known class, color and material instead of a text."""
+        query = Query("", (class_label,), color, material)
+        return SearchAnswer(query, "labels", self._hits(self.index.field_scores(query), k))
+
+    def _hits(self, scores: np.ndarray, k: int) -> tuple[Hit, ...]:
         photos = self.index.photos
-        hits = tuple(
+        return tuple(
             Hit(
                 int(row),
                 photos["image_path"][row],
@@ -107,15 +130,14 @@ class Catalog:
             )
             for row in top_k(scores, k)
         )
-        return SearchAnswer(query, method, hits)
 
-    def predict(self, photo: Any) -> Prediction:
+    def predict(self, photo: Any, top: int = TOP_CLASSES) -> Prediction:
         """Class and attributes of one PIL photo of any size."""
         if self._class_model is None or self._attribute_model is None:
             raise ValueError("no models are loaded; give the folder of checkpoints")
         table = self.index.probabilities
         found = _run_model(self._class_model, photo)[""]
-        best = top_k(found, TOP_CLASSES)
+        best = top_k(found, top)
         attributes = {}
         for group, probabilities in _run_model(self._attribute_model, photo).items():
             choice = int(probabilities.argmax())
@@ -124,19 +146,22 @@ class Catalog:
         return Prediction(tuple((table.class_names[i], float(found[i])) for i in best), attributes)
 
 
-def open_photo(source: Any) -> Any:
-    """A photo from a path or an open file as RGB, turned upright; huge images are refused."""
+def open_photo(source: Any, formats: Sequence[str] | None = None) -> Any:
+    """A photo from a path or an open file as RGB, turned upright; huge images are refused.
+
+    `formats` are the file types to accept, by Pillow's names; None accepts all it can read.
+    """
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(source) as photo:
+            with Image.open(source, formats=formats) as photo:
                 if photo.width * photo.height > MAX_PHOTO_PIXELS:
-                    raise ValueError("the photo is too large")
+                    raise PhotoTooLargeError("the photo is too large")
                 return ImageOps.exif_transpose(photo).convert("RGB")
     except (Image.DecompressionBombWarning, Image.DecompressionBombError) as error:
-        raise ValueError("the photo is too large") from error
+        raise PhotoTooLargeError("the photo is too large") from error
     except (UnidentifiedImageError, OSError, SyntaxError) as error:
         if isinstance(error, FileNotFoundError):
             raise

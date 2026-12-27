@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everyday object search</title>
+<style>
+  :root { color-scheme: light dark; --ink: light-dark(#1c1b19, #f1efe9); --soft: light-dark(#66625a, #aba69b);
+          --paper: light-dark(#f7f5f0, #1b1a18); --card: light-dark(#fff, #262522); --line: light-dark(#dedad0, #3b3934);
+          --accent: light-dark(#0b6b57, #5cc9ac); --bad: light-dark(#b3261e, #ff9d94); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1040px; padding: 32px 20px 64px; background: var(--paper); color: var(--ink);
+         font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 8px; }
+  p { margin: 0 0 12px; color: var(--soft); }
+  form { display: flex; gap: 8px; }
+  [hidden] { display: none !important; }
+  #access { margin-bottom: 12px; }
+  input[type=search], input[type=password] { flex: 1; min-width: 0; font: inherit; padding: 12px 14px; color: inherit; background: var(--card);
+                       border: 1px solid var(--line); border-radius: 8px; }
+  button { font: inherit; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+           color: inherit; cursor: pointer; }
+  form button { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 20px; }
+  #examples button { padding: 5px 12px; font-size: 14px; }
+  #hits { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; padding: 0; margin: 0;
+          list-style: none; }
+  #hits li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 14px; }
+  #hits img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  #hits div { padding: 8px 10px; }
+  #hits small, td.share { color: var(--soft); font-variant-numeric: tabular-nums; }
+  #drop { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; border: 2px dashed var(--line);
+          border-radius: 8px; padding: 20px; }
+  #drop.over { border-color: var(--accent); }
+  #preview { width: 160px; height: 160px; object-fit: cover; border-radius: 8px; }
+  table { border-collapse: collapse; }
+  td { padding: 3px 20px 3px 0; }
+  .bad { color: var(--bad); }
+</style>
+<h1>Everyday object search</h1>
+<p>Describe an object by its name, color and material, or in your own words.</p>
+<form id="access" hidden>
+  <input type="password" id="key" autocomplete="off" required aria-label="API key" placeholder="API key">
+  <button>Use this key</button>
+</form>
+<form id="search">
+  <input type="search" id="text" maxlength="200" required aria-label="What to look for" placeholder="blue plastic water bottle">
+  <button>Search</button>
+</form>
+<div id="examples"></div>
+<p id="explanation" role="status"></p>
+<ul id="hits"></ul>
+<h2>Describe a photo</h2>
+<p>The two trained models name the object and its color, material, condition and size.</p>
+<div id="drop">
+  <img id="preview" alt="The chosen photo" hidden>
+  <div>
+    <p>Drop a photo here, or choose one.</p>
+    <input type="file" id="file" accept="image/*" aria-label="Choose a photo">
+    <p id="status" role="status"></p>
+    <table id="answer"></table>
+  </div>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  const percent = share => Math.round(share * 100) + "%";
+  const add = (parent, tag, text = "") => {
+    const node = parent.appendChild(document.createElement(tag));
+    node.textContent = text;  // never HTML, so captions cannot add code to the page
+    return node;
+  };
+  const MAX_BYTES = 5000000, MAX_SIDE = 1600;
+  let key = "";  // kept only while the page is open
+  async function ask(url, options = {}) {
+    const response = await fetch(url, {...options, headers: {...options.headers, ...(key && {"X-API-Key": key})}});
+    if (response.ok) return response;
+    if (response.status === 401) $("access").hidden = false;
+    const {error} = await response.json();
+    throw new Error(Object.values(error.fields)[0] ?? error.message);
+  }
+  $("access").addEventListener("submit", event => {
+    event.preventDefault();
+    key = $("key").value;
+    $("access").hidden = true;
+    say("explanation", "Key saved for this page. Search again.");
+  });
+  async function show(photo, id) {  // an <img> cannot send the key itself
+    try {
+      photo.src = URL.createObjectURL(await (await ask("/v1/images/" + id)).blob());
+      photo.onload = () => URL.revokeObjectURL(photo.src);
+    } catch { /* the caption still names the photo */ }
+  }
+  async function upload(file) {  // phones make larger photos, and other types, than the server takes
+    if (file.size <= MAX_BYTES && ["image/jpeg", "image/png"].includes(file.type)) return file;
+    const photo = await createImageBitmap(file).catch(() => { throw new Error("This photo cannot be read here."); });
+    const shrink = Math.min(1, MAX_SIDE / Math.max(photo.width, photo.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(photo.width * shrink);
+    canvas.height = Math.round(photo.height * shrink);
+    canvas.getContext("2d").drawImage(photo, 0, 0, canvas.width, canvas.height);
+    return new Promise(done => canvas.toBlob(done, "image/jpeg", 0.95));
+  }
+  const say = (id, message, bad = false) => { $(id).textContent = message; $(id).className = bad ? "bad" : ""; };
+
+  let latest = 0;  // a slow answer must not replace a newer one
+  async function search(text) {
+    const mine = ++latest;
+    say("explanation", "Searching…");
+    $("hits").replaceChildren();
+    try {
+      const answer = await (await ask("/v1/search", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query: text, k: 10}),
+      })).json();
+      if (mine !== latest) return;
+      say("explanation", answer.explanation);
+      for (const hit of answer.results) {
+        const item = add($("hits"), "li");
+        const photo = add(item, "img");
+        show(photo, hit.image_id);
+        photo.alt = hit.caption;
+        const words = add(item, "div", hit.caption);
+        add(words, "br");
+        add(words, "small", "score " + hit.score.toFixed(2));
+      }
+    } catch (error) { if (mine === latest) say("explanation", error.message, true); }
+  }
+  $("search").addEventListener("submit", event => { event.preventDefault(); search($("text").value); });
+  for (const text of ["blue water bottle", "black leather wallet", "white ceramic mug", "something to cut paper"]) {
+    const button = add($("examples"), "button", text);
+    button.type = "button";
+    button.onclick = () => { $("text").value = text; search(text); };
+  }
+
+  async function describe(file) {
+    if (!file) return;
+    $("answer").replaceChildren();
+    if (!file.type.startsWith("image/")) return say("status", "This file is not a photo.", true);
+    if ($("preview").src) URL.revokeObjectURL($("preview").src);
+    $("preview").src = URL.createObjectURL(file);
+    $("preview").hidden = false;
+    say("status", "Looking…");
+    try {
+      const form = new FormData();
+      form.append("image", await upload(file), "photo");
+      const answer = await (await ask("/v1/predict", {method: "POST", body: form})).json();
+      say("status", "");
+      const rows = [...answer.top_k.map((guess, i) => [i ? "or" : "object", guess.name, guess.confidence]),
+                    ...Object.entries(answer.attributes).map(([group, found]) => [group, found.value, found.confidence])];
+      for (const [label, value, share] of rows) {
+        const row = add($("answer"), "tr");
+        add(row, "td", label);
+        add(add(row, "td"), "b", value);
+        add(row, "td", percent(share)).className = "share";
+      }
+    } catch (error) { say("status", error.message, true); }
+  }
+  $("file").addEventListener("change", event => describe(event.target.files[0]));
+  for (const [name, over] of [["dragover", true], ["dragleave", false], ["drop", false]])
+    $("drop").addEventListener(name, event => { event.preventDefault(); $("drop").classList.toggle("over", over); });
+  $("drop").addEventListener("drop", event => describe(event.dataTransfer.files[0]));
+</script>
+</html>

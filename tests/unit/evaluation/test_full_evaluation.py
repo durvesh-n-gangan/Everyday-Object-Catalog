@@ -3,6 +3,7 @@
 # ruff: noqa: E402  (the skips below must run before the torch-only imports)
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -13,11 +14,15 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("timm")
 
 
+from fastapi.testclient import TestClient
+from PIL import Image
+
 from helpers import REFERENCE_HEADERS
 from object_search.cli import main
 from object_search.evaluation.tables import report_tables
 from object_search.retrieval import clip_encoder
 from object_search.retrieval.index import build_index, load_index, save_index
+from object_search.serving.api import create_app
 from object_search.serving.catalog import Catalog, open_photo
 from object_search.training.recipe import Recipe
 from object_search.training.runner import Experiment, run_experiment
@@ -167,3 +172,24 @@ def test_an_index_refuses_other_models(project: Path, index_dir: Path) -> None:
 
     with pytest.raises(ValueError, match="SHA-256"):
         Catalog.load(index_dir, others)
+
+
+def test_the_api_answers_with_real_checkpoints(project: Path, index_dir: Path) -> None:
+    catalog = Catalog.load(index_dir, project / "runs")
+    row = catalog.index.photos.iloc[0]
+    photo = Image.open(project / row["image_path"]).convert("RGB").resize((640, 480))
+    upload = io.BytesIO()
+    photo.save(upload, "PNG")
+
+    with TestClient(create_app(catalog, project), "http://127.0.0.1") as client:
+        answer = client.post("/v1/predict", files={"image": upload.getvalue()}).json()
+        fields = {"class_label": row["class_label"]}
+        found = client.post("/v1/search", json={"fields": fields, "k": 1}).json()["results"][0]
+        image = client.get(f"/v1/images/{found['image_id']}")
+
+    # The photo is shrunk to the training size, like every photo of the dataset.
+    expected = catalog.predict(photo)
+    assert [guess["class_label"] for guess in answer["top_k"]] == [c for c, _ in expected.classes]
+    assert answer["confidence"] == pytest.approx(expected.classes[0][1])
+    assert answer["models"]["classification"] == f"M2_{TINY_MODEL}_classification_D2_v1"
+    assert image.status_code == 200

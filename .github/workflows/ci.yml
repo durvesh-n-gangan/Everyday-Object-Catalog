@@ -40,3 +40,34 @@ jobs:
           # never uses ImageMath. Remove the exception once Pillow ships a fix.
           uv run pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt" \
             --ignore-vuln CVE-2026-137940
+
+  # Builds the image with tiny models (the real ones are not in git), starts it and searches once.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.4.0
+
+      - name: Make tiny models inside the image's own Python
+        run: |
+          docker build -f docker/Dockerfile.serve --target runtime -t object-search-runtime .
+          mkdir -p artifacts
+          docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/artifacts:/app/artifacts" \
+            object-search-runtime python tests/smoke_models.py artifacts/smoke
+
+      - name: Build the image
+        run: |
+          docker build -f docker/Dockerfile.serve -t object-search \
+            --build-arg IMAGES=artifacts/smoke/images \
+            --build-arg CHECKPOINTS=artifacts/smoke/runs \
+            --build-arg INDEX=artifacts/smoke/index \
+            --build-arg WEIGHTS=artifacts/smoke/weights .
+
+      - name: Start it without internet and search
+        run: |
+          if docker run --rm object-search; then echo "it started without a key"; exit 1; fi
+          key="$(openssl rand -hex 16)"
+          docker run -d --name api --network none -e OBJSEARCH_API_KEY="$key" object-search
+          docker cp tests/smoke_request.py api:/tmp/smoke_request.py
+          docker exec api python /tmp/smoke_request.py \
+            || { docker logs api; exit 1; }

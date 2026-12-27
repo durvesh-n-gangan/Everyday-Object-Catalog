@@ -23,6 +23,12 @@ ml = [
     "transformers",
     "torchmetrics",
 ]
+# The web API (`objsearch serve`). The dev group repeats it, so CI tests the API without torch.
+serve = [
+    "fastapi",
+    "python-multipart",
+    "uvicorn",
+]
 
 [project.scripts]
 objsearch = "object_search.cli:main"
@@ -33,6 +39,10 @@ dev = [
     "pytest-cov",
     "ruff",
     "pip-audit",
+    "fastapi",
+    "httpx2",
+    "python-multipart",
+    "uvicorn",
 ]
 
 [build-system]

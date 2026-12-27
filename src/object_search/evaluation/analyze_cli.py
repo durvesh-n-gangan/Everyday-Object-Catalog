@@ -17,6 +17,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dataset-version", required=True, help="e.g. v2")
     parser.add_argument("--split", choices=("val", "test"), default="val")
     parser.add_argument("--recipe", default="baseline")
+    parser.add_argument("--attribute-recipe", help="for the attribute runs (default: --recipe)")
     parser.add_argument("--output", type=Path, required=True, help="folder for tables and figures")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
     parser.add_argument("--overwrite", action="store_true", help="replace an earlier analysis")
@@ -44,7 +45,14 @@ def run(args: argparse.Namespace) -> int:
         root = Path(".")
         runs = finished_runs(args.checkpoints, args.dataset_version)
         summary, material = analyze(
-            root, args.checkpoints, runs, args.recipe, args.dataset_version, args.split, device
+            root,
+            args.checkpoints,
+            runs,
+            args.recipe,
+            args.dataset_version,
+            args.split,
+            device,
+            args.attribute_recipe,
         )
         figures = save_figures(summary, material, root, args.output)
         tables = report_tables(summary)

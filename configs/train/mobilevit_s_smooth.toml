@@ -1,0 +1,20 @@
+# The modern recipe plus label smoothing for the attributes, whose models overfit.
+# Only attribute_smoothing differs from mobilevit_s_modern.toml, so the class models would come out
+# the same and are not trained with this recipe.
+recipe = "smooth"
+model_name = "mobilevit_s"
+input_size = 224
+batch_size = 32
+max_epochs = 30
+patience = 5
+head_lr = 1e-3
+backbone_lr = 2e-4
+weight_decay = 0.05
+label_smoothing = 0.1
+attribute_smoothing = 0.1
+class_weight_power = 0.0
+logit_adjustment = 0.0
+clip_norm = 1.0
+augment = "strong"
+layer_decay = 0.75
+ema_decay = 0.999

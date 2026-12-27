@@ -1,0 +1,20 @@
+# The modern recipe plus mild class weights: a mistake on a class with few photos costs more.
+# Only class_weight_power differs from mobilevit_s_modern.toml. 0.5 is the square root; with full
+# weights (1.0) one photo of the smallest class would count 80 times as much as one of the largest.
+recipe = "weighted"
+model_name = "mobilevit_s"
+input_size = 224
+batch_size = 32
+max_epochs = 30
+patience = 5
+head_lr = 1e-3
+backbone_lr = 2e-4
+weight_decay = 0.05
+label_smoothing = 0.1
+attribute_smoothing = 0.0
+class_weight_power = 0.5
+logit_adjustment = 0.0
+clip_norm = 1.0
+augment = "strong"
+layer_decay = 0.75
+ema_decay = 0.999

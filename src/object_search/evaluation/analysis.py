@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.special import softmax
+from scipy.special import log_softmax, softmax
 from sklearn.metrics import f1_score
 
 from object_search.data.contracts import team_numbers
@@ -39,6 +39,8 @@ from object_search.evaluation.stats import mcnemar, seed_summary
 from object_search.training.recipe import DEFAULT_SEED
 
 CONFUSIONS = 12
+HEATMAPS = 6  # photos per model: this many right and this many wrong
+SIZE_GROUPS = {"many": 100, "medium": 20, "few": 0}  # at least this many training photos
 
 
 @dataclass(frozen=True)
@@ -106,6 +108,14 @@ class LoadedRun:
                 parts.append(self.model.forward_head(hidden, pre_logits=True).float().cpu())
         return torch.cat(parts).numpy()
 
+    def heatmaps(self, photos: pd.DataFrame) -> np.ndarray:
+        from object_search.evaluation.heatmap import class_heatmaps
+
+        parts = [
+            class_heatmaps(self.model, batch.to(self._device)) for batch, _ in self.loader(photos)
+        ]
+        return np.concatenate(parts)
+
     def cpu_latency(self) -> dict[str, float | int]:
         """Time for one photo on the CPU, as a search page would use it."""
         import torch
@@ -126,20 +136,32 @@ def analyze(
     version: str,
     split: str,
     device: str,
+    attribute_recipe: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(numbers for JSON, material for the figures) for one recipe's seed-42 runs."""
+    """(numbers for JSON, material for the figures) for one recipe's seed-42 runs.
+
+    The attribute runs come from `attribute_recipe`, or from `recipe` when that is not given.
+    """
+    recipes = {"classification": recipe, "attributes": attribute_recipe or recipe}
     table = load_table(root, version)
-    chosen = [r for r in runs if r["recipe"]["recipe"] == recipe and r["seed"] == DEFAULT_SEED]
+    chosen = [
+        r for r in runs if r["recipe"]["recipe"] == recipes[r["task"]] and r["seed"] == DEFAULT_SEED
+    ]
+    label = " and ".join(dict.fromkeys(recipes.values()))
     if not chosen:
-        raise ValueError(f"no finished {recipe} runs with seed {DEFAULT_SEED}")
-    summary: dict[str, Any] = {"recipe": recipe, "split": split, "runs": {}, "transfer": {}}
-    material: dict[str, Any] = {"classes": {}, "features": {}, "reliability": {}}
+        raise ValueError(f"no finished {label} runs with seed {DEFAULT_SEED}")
+    if len(set(recipes.values())) > 1:
+        label = f"{recipe} for classes, {attribute_recipe} for attributes"
+    summary: dict[str, Any] = {"recipe": label, "split": split, "runs": {}, "transfer": {}}
+    material: dict[str, Any] = {"classes": {}, "features": {}, "reliability": {}, "heatmaps": {}}
+    both: dict[tuple[str, str], list[Predictions]] = {}
     for run in chosen:
         model_name, task, dataset = run["recipe"]["model_name"], run["task"], run["dataset"]
         loaded = LoadedRun(root, checkpoints / f"{run['run_name']}.pth", device)
         rows = select_dataset(table, dataset)
         photos = rows[rows["split"] == split]
         found = loaded.predict(photos)
+        both.setdefault((task, dataset), []).append(found)
         entry = {
             "metrics": found.metrics,
             "macro_f1": selection_score(task, found.metrics),
@@ -150,6 +172,7 @@ def analyze(
         if task == "classification":
             entry["objects"] = object_level(list(found.photos["instance_id"]), list(found.correct))
             entry["class_f1"] = class_f1(found)
+            entry["f1_by_size"] = f1_by_size(entry["class_f1"], rows)
             entry["confusions"] = confusions(found)
             material["classes"][model_name, dataset] = found
             summary["transfer"].update(_transfer(loaded, table, split, model_name, dataset))
@@ -157,8 +180,18 @@ def analyze(
                 entry["calibration"], bins = _calibration(loaded, rows, found, split)
                 material["reliability"][model_name] = bins
                 material["features"][model_name] = _common_features(loaded, found)
+                material["heatmaps"][model_name] = _heatmaps(loaded, found)
         summary["runs"][f"{model_name}|{task}|{dataset}"] = entry
-    summary["seeds"] = _seeds(runs, recipe)
+    summary["both_models"] = {
+        "|".join(key): both_models(key[0], found)
+        for key, found in both.items()
+        if len(found) == 2 and found[0].logits
+    }
+    summary["seeds"] = {
+        f"{model}|{task}": found
+        for task, name in recipes.items()
+        for model, found in _seeds(runs, name, task).items()
+    }
     summary["model_vs_model"] = {
         dataset: comparison
         for dataset in ("D1", "D2")
@@ -172,6 +205,40 @@ def class_f1(found: Predictions) -> dict[str, float]:
     names = sorted(set(found.targets))
     scores = f1_score(found.targets, found.guesses, labels=names, average=None, zero_division=0)
     return dict(zip(names, map(float, scores), strict=True))
+
+
+def f1_by_size(scores: Mapping[str, float], rows: pd.DataFrame) -> dict[str, dict[str, float]]:
+    """The mean F1 of classes with many, some and few training photos."""
+    counts = rows.loc[rows["split"] == "train", "class_label"].value_counts()
+    groups: dict[str, list[float]] = {name: [] for name in SIZE_GROUPS}
+    for label, value in scores.items():
+        size = next(n for n, least in SIZE_GROUPS.items() if counts.get(label, 0) >= least)
+        groups[size].append(value)
+    return {
+        name: {"classes": len(values), "f1": float(np.mean(values))}
+        for name, values in groups.items()
+        if values
+    }
+
+
+def both_models(task: str, found: Sequence[Predictions]) -> dict[str, Any]:
+    """The models' average probability as one prediction, on the same photos."""
+    space = found[0].space
+    if any(other.space != space for other in found):
+        raise ValueError("the models do not predict the same labels")
+    averages = {
+        name: np.logaddexp.reduce([log_softmax(f.logits[name], axis=1) for f in found])
+        for name in found[0].logits
+    }
+    photos = found[0].photos
+    if task == "classification":
+        targets = {CLASS_OUTPUT: space.class_targets(list(photos["class_label"]))}
+    else:
+        columns = zip(*map(space.attribute_targets, photos["attributes"]), strict=True)
+        targets = dict(zip(space.attributes, columns, strict=True))
+    guesses = {name: values.argmax(1).tolist() for name, values in averages.items()}
+    metrics = score(task, space, guesses, targets)
+    return {"metrics": metrics, "macro_f1": selection_score(task, metrics)}
 
 
 def confusions(found: Predictions, limit: int = CONFUSIONS) -> list[dict[str, Any]]:
@@ -266,11 +333,11 @@ def _model_vs_model(
     return {"a": models[0], "b": models[1], **mcnemar(list(a.correct), list(b.correct))}
 
 
-def _seeds(runs: Sequence[Mapping[str, Any]], recipe: str) -> dict[str, Any]:
-    """Validation macro-F1 over the seeds that were trained, per model (D2 classes)."""
+def _seeds(runs: Sequence[Mapping[str, Any]], recipe: str, task: str) -> dict[str, Any]:
+    """Validation macro-F1 over the seeds that were trained, per model (D2)."""
     from object_search.training.compare import seed_scores
 
-    scores = seed_scores(runs).get(recipe, {})
+    scores = seed_scores(runs, task).get(recipe, {})
     return {m: seed_summary(list(s.values())) for m, s in sorted(scores.items()) if len(s) > 1}
 
 
@@ -278,3 +345,13 @@ def _common_features(loaded: LoadedRun, found: Predictions, classes: int = 8) ->
     common = found.photos["class_label"].value_counts().index[:classes]
     photos = found.photos[found.photos["class_label"].isin(common)]
     return {"labels": photos["class_label"].to_numpy(), "features": loaded.features(photos)}
+
+
+def _heatmaps(loaded: LoadedRun, found: Predictions, count: int = HEATMAPS) -> dict[str, Any]:
+    """Where the model looked, for photos drawn at random among its right and wrong answers."""
+    random = np.random.default_rng(DEFAULT_SEED)
+    rows = []
+    for group in (np.flatnonzero(found.correct), np.flatnonzero(~found.correct)):
+        rows.extend(sorted(random.permutation(group)[:count]))
+    photos = found.photos.iloc[rows].assign(guess=found.guesses[rows], ok=found.correct[rows])
+    return {"photos": photos, "maps": loaded.heatmaps(photos)}

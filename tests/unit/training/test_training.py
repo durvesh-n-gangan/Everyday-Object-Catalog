@@ -7,6 +7,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -25,10 +26,18 @@ from object_search.models.checkpoint import (
     sha256_file,
 )
 from object_search.models.factory import create_model, parameter_groups, split_parameters
-from object_search.training.losses import attribute_loss, task_loss
-from object_search.training.recipe import EarlyStopping, Recipe, lr_factor
+from object_search.training.losses import attribute_loss, shift_logits, task_loss
+from object_search.training.recipe import EarlyStopping, Recipe, label_weights, lr_factor
 from object_search.training.runner import Experiment, run_experiment, run_files
-from training_fixtures import MODERN, RECIPE, TINY_MODEL, write_training_repo
+from training_fixtures import (
+    ADJUSTED,
+    MODERN,
+    RECIPE,
+    SMOOTH,
+    TINY_MODEL,
+    WEIGHTED,
+    write_training_repo,
+)
 
 SPACE = LabelSpace(("a", "b", "c"), {"color": ("blue", "red"), "size": ("large", "small")})
 
@@ -74,6 +83,79 @@ def test_class_loss_applies_label_smoothing() -> None:
     plain = task_loss("classification", logits, targets)
 
     assert task_loss("classification", logits, targets, label_smoothing=0.1) > plain
+
+
+def test_weights_make_mistakes_on_rare_labels_cost_more() -> None:
+    logits = torch.tensor([[2.0, 0.0], [2.0, 0.0]])  # both guessed as label 0
+    targets = torch.tensor([0, 1])
+    plain = task_loss("classification", logits, targets)
+    weights = {"class": torch.tensor([0.5, 1.5]), "color": torch.tensor([0.5, 1.5])}
+
+    weighted = task_loss("classification", logits, targets, weights=weights)
+    losses = torch.nn.functional.cross_entropy(logits, targets, reduction="none")
+
+    assert weighted.item() == pytest.approx(((0.5 * losses[0] + 1.5 * losses[1]) / 2).item())
+    assert weighted > plain
+    # The attribute loss takes the weights of its own group, and smoothing, in the same way.
+    by_group = attribute_loss({"color": logits}, targets.reshape(-1, 1), weights=weights)
+    assert by_group.item() == pytest.approx(weighted.item())
+    smooth = attribute_loss({"color": logits}, targets.reshape(-1, 1), label_smoothing=0.1)
+    expected = task_loss("classification", logits, targets, label_smoothing=0.1)
+    assert smooth.item() == pytest.approx(expected.item())
+
+
+@pytest.mark.parametrize("task", ["classification", "attributes"])
+def test_a_weighted_run_counts_only_its_training_photos(root: Path, task: str) -> None:
+    path = root / "data" / "processed" / "v1" / "clean.csv"
+    table = pd.read_csv(path)
+    # Two of the four red training objects leave; validation still has as many red as others.
+    gone = (table["class_label"] == "kitchen_jug") & table["instance_id"].str.endswith("_2")
+    table[~gone].to_csv(path, index=False)
+
+    files, plain = (
+        run_experiment(
+            root,
+            experiment(task, **{**settings, "batch_size": 8}),
+            root / "out",
+            log=lambda _: None,
+        )
+        for settings in (WEIGHTED, MODERN)
+    )
+
+    manifest = json.loads(files.manifest.read_text())
+    weights = manifest["label_weights"]["class" if task == "classification" else "color"]
+    rare = 0 if task == "classification" else 2  # jug; or blue, green, red
+    counts = [12, 12, 12]
+    counts[rare] = 5  # six, less the photo excluded as mislabeled
+    assert weights == pytest.approx(label_weights(counts, 0.5))
+    assert json.loads(plain.manifest.read_text())["label_weights"] is None
+
+
+def test_the_plain_losses_stay_comparable(root: Path) -> None:
+    """A tiny learning rate leaves both models as they started, so only the loss can differ."""
+    still = {"head_lr": 1e-12, "backbone_lr": 1e-12, "max_epochs": 1, "batch_size": 8}
+    path = root / "data" / "processed" / "v1" / "clean.csv"
+    table = pd.read_csv(path)
+    gone = (table["class_label"] == "kitchen_jug") & table["instance_id"].str.endswith("_2")
+    table[~gone].to_csv(path, index=False)
+    first = {}
+    for settings in (MODERN, WEIGHTED, ADJUSTED):
+        run = experiment(**{**settings, **still})
+        files = run_experiment(root, run, root / "out", log=lambda line: None)
+        first[settings["recipe"]] = json.loads(files.history.read_text())["metrics"]["epochs"][0]
+
+    for recipe in ("weighted", "adjusted"):
+        assert first[recipe]["train_loss"] != pytest.approx(first["modern"]["train_loss"])
+        for name in ("train_loss_plain", "val_loss"):
+            assert first[recipe][name] == pytest.approx(first["modern"][name], rel=1e-5)
+
+
+def test_a_head_start_is_added_to_the_scores_of_the_right_output() -> None:
+    logits = torch.zeros(2, 2)
+    offsets = {"class": torch.tensor([1.0, 0.0]), "color": torch.tensor([0.0, 2.0])}
+
+    assert shift_logits(logits, offsets).tolist() == [[1, 0], [1, 0]]
+    assert shift_logits({"color": logits}, offsets)["color"].tolist() == [[0, 2], [0, 2]]
 
 
 def test_schedule_matches_the_notebooks_torch_schedulers() -> None:
@@ -185,7 +267,9 @@ def test_a_saved_checkpoint_rebuilds_the_same_model(root: Path) -> None:
         load_model(files.checkpoint, "0" * 64)
 
 
-@pytest.mark.parametrize("settings", [RECIPE, MODERN], ids=["baseline", "modern"])
+@pytest.mark.parametrize(
+    "settings", [RECIPE, MODERN, WEIGHTED, ADJUSTED], ids=lambda settings: settings["recipe"]
+)
 def test_an_interrupted_run_resumes_to_the_same_result(root: Path, settings: dict) -> None:
     run = experiment(**settings)
     straight = run_experiment(root, run, root / "straight")
@@ -291,8 +375,12 @@ def test_train_command_runs_end_to_end(
 
 @pytest.mark.gpu
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA GPU")
-def test_mixed_precision_run_on_cuda(root: Path) -> None:
-    run = replace(experiment(max_epochs=2), seed=7)
+@pytest.mark.parametrize(
+    "settings", [RECIPE, WEIGHTED, ADJUSTED, SMOOTH], ids=lambda s: s["recipe"]
+)
+@pytest.mark.parametrize("task", ["classification", "attributes"])
+def test_mixed_precision_run_on_cuda(root: Path, task: str, settings: dict) -> None:
+    run = replace(experiment(task, **{**settings, "max_epochs": 2}), seed=7)
 
     files = run_experiment(root, run, root / "out", device="cuda")
 

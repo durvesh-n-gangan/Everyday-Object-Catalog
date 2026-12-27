@@ -44,6 +44,8 @@ def save_figures(
                 figures[f"mistakes_{dataset}_{name}"] = draw_mistakes(result, name, root)
     if material["reliability"]:
         figures["reliability"] = draw_reliability(material["reliability"])
+    for name, found in material["heatmaps"].items():
+        figures[f"heatmaps_{name}"] = draw_heatmaps(found, name, root)
     for name, features in material["features"].items():
         figures[f"features_{name}"] = draw_features(features, name)
     output.mkdir(parents=True, exist_ok=True)
@@ -171,6 +173,42 @@ def draw_gallery(
         if good is not None:
             axes.spines[:].set_visible(True)
             axes.spines[:].set(color=GOOD if good[i] else BAD, linewidth=3)
+    return figure
+
+
+def draw_heatmaps(found: Mapping[str, Any], model: str, root: Path, columns: int = 6) -> Figure:
+    """Photos above the same photos with the parts that decided the guess marked in red."""
+    from PIL import Image
+
+    photos = list(found["photos"].itertuples())
+    rows = -(-len(photos) // columns)
+    title = f"{model_label(model)}: which parts of the photo decided the guess (Grad-CAM)"
+    figure = _figure(2.1 * columns, 0.7 + 4.7 * rows, title)
+    grid = np.reshape(figure.subplots(2 * rows, columns), (2 * rows, columns))
+    for axes in grid.flat:
+        axes.set_xticks([])
+        axes.set_yticks([])
+        axes.spines[:].set_visible(False)
+    for i, (row, heat) in enumerate(zip(photos, found["maps"], strict=True)):
+        above, below = grid[2 * (i // columns) : 2 * (i // columns) + 2, i % columns]
+        with Image.open(root / row.image_path) as opened:
+            photo = np.asarray(opened.convert("RGB"))
+        edges = (0, photo.shape[1], photo.shape[0], 0)
+        above.imshow(photo, extent=edges)
+        below.imshow(photo.mean(2), cmap="gray", vmin=0, vmax=255, extent=edges)
+        below.imshow(
+            heat,
+            cmap="Reds",
+            vmin=0,
+            vmax=1,
+            alpha=0.8 * heat,
+            extent=edges,
+            interpolation="bilinear",
+        )
+        answer = "right" if row.ok else f"guessed {object_name(row.guess)}"
+        above.set_title(f"{object_name(row.class_label)}\n{answer}", fontsize=9, color=INK)
+        above.spines[:].set_visible(True)
+        above.spines[:].set(color=GOOD if row.ok else BAD, linewidth=3)
     return figure
 
 

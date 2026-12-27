@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict
 from pathlib import Path
 
@@ -11,7 +12,9 @@ from object_search.cli import main
 from object_search.training.recipe import (
     EarlyStopping,
     Recipe,
+    label_weights,
     load_recipe,
+    logit_offsets,
     lr_factor,
     overfit_epoch,
     run_name,
@@ -20,7 +23,7 @@ from object_search.training.runner import git_state, pick_device, plan_run, run_
 from training_fixtures import RECIPE, write_training_repo
 
 
-@pytest.mark.parametrize("suffix", ["", "_modern"])
+@pytest.mark.parametrize("suffix", ["", "_modern", "_weighted", "_adjusted", "_smooth"])
 def test_both_models_share_one_recipe(repo_root: Path, suffix: str) -> None:
     configs = repo_root / "configs" / "train"
     mobilevit = asdict(load_recipe(configs / f"mobilevit_s{suffix}.toml"))
@@ -31,18 +34,50 @@ def test_both_models_share_one_recipe(repo_root: Path, suffix: str) -> None:
     assert mobilevit == deit
 
 
+@pytest.mark.parametrize(
+    ("name", "setting"),
+    [
+        ("weighted", "class_weight_power"),
+        ("adjusted", "logit_adjustment"),
+        ("smooth", "attribute_smoothing"),
+    ],
+)
+def test_a_candidate_changes_one_setting_of_the_modern_recipe(
+    repo_root: Path, name: str, setting: str
+) -> None:
+    configs = repo_root / "configs" / "train"
+    modern = asdict(load_recipe(configs / "mobilevit_s_modern.toml"))
+    candidate = asdict(load_recipe(configs / f"mobilevit_s_{name}.toml"))
+
+    assert {key for key in modern if modern[key] != candidate[key]} == {"recipe", setting}
+    assert modern[setting] == 0 < candidate[setting]
+
+
+def test_labels_with_few_photos_weigh_more() -> None:
+    assert label_weights([100, 25], 0.5) == pytest.approx([2 / 3, 4 / 3])  # square root: twice
+    assert label_weights([100, 25], 1.0) == pytest.approx([0.4, 1.6])  # in full: four times
+    assert label_weights([100, 25], 0) == [1, 1]
+    assert label_weights([4, 0], 0.5) == pytest.approx([2 / 3, 4 / 3])  # no photo counts as one
+
+
+def test_common_labels_get_a_head_start_in_training() -> None:
+    assert logit_offsets([75, 25], 1.0) == pytest.approx([math.log(0.75), math.log(0.25)])
+    assert logit_offsets([75, 25], 0.5) == pytest.approx([math.log(0.75) / 2, math.log(0.25) / 2])
+
+
 def test_a_recipe_rejects_missing_and_misspelled_settings(tmp_path: Path) -> None:
     path = tmp_path / "recipe.toml"
     path.write_text('model_name = "m"\nbatchsize = 4\n')
 
-    with pytest.raises(ValueError, match=r"missing settings \['augment'.*\['batchsize'\]"):
+    with pytest.raises(ValueError, match=r"missing settings \[.*'augment'.*\['batchsize'\]"):
         load_recipe(path)
 
 
 @pytest.mark.parametrize(
     ("setting", "value"),
     [("batch_size", 0), ("max_epochs", 1.5), ("head_lr", 0), ("label_smoothing", 1.0)]
-    + [("layer_decay", 0), ("ema_decay", 1.0), ("recipe", "two words")],
+    + [("layer_decay", 0), ("ema_decay", 1.0), ("recipe", "two words")]
+    + [("attribute_smoothing", 1.0), ("class_weight_power", 1.5), ("logit_adjustment", -1)],
 )
 def test_a_recipe_rejects_unusable_values(setting: str, value: object) -> None:
     with pytest.raises(ValueError, match=setting):

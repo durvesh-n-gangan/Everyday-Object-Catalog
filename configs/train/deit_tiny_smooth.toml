@@ -1,0 +1,18 @@
+# Identical to mobilevit_s_smooth.toml apart from model_name; see the notes there.
+recipe = "smooth"
+model_name = "deit_tiny_patch16_224"
+input_size = 224
+batch_size = 32
+max_epochs = 30
+patience = 5
+head_lr = 1e-3
+backbone_lr = 2e-4
+weight_decay = 0.05
+label_smoothing = 0.1
+attribute_smoothing = 0.1
+class_weight_power = 0.0
+logit_adjustment = 0.0
+clip_norm = 1.0
+augment = "strong"
+layer_decay = 0.75
+ema_decay = 0.999

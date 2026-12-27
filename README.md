@@ -13,21 +13,24 @@ The current code is the `object_search` package in `src/`, which replaces the or
 
 | Notebook | What it does | Where |
 |---|---|---|
-| [`notebooks/final_project.ipynb`](notebooks/final_project.ipynb) | trains, evaluates, builds the search, saves one zip file | Kaggle, GPU T4 x2, estimated 3 to 4.5 hours |
+| [`notebooks/final_project.ipynb`](notebooks/final_project.ipynb) | trains, evaluates, builds the search, saves one zip file | Kaggle, GPU T4 x2, estimated 6 hours after the first run, 9 without it |
 | [`notebooks/demo.ipynb`](notebooks/demo.ipynb) | describes a photo and finds photos by text, with the final models | your own computer |
 
-1. On Kaggle, import `final_project.ipynb`, choose **GPU T4 x2** and **Internet → On**, and run it once
-   with `TRIAL = True` (15 to 20 minutes, one epoch per run).
-2. Set `TRIAL = False` and choose **Save Version → Save & Run All**. It runs in the background. If it
-   stops early, add its output as an input and run it again: finished runs are kept.
-3. Download `object_search_final.zip`, unzip it into `artifacts/`, and open `demo.ipynb` or the demo page:
+1. On Kaggle, import `final_project.ipynb` and choose **GPU T4 x2** and **Internet → On**. With **Add
+   Input → Your Work → Notebooks**, add the notebook of the first run, whose finished models are used
+   again. To train everything from the start instead, set `CONTINUE_FIRST_RUN = False`.
+2. Choose **Save Version → Save & Run All**. It runs in the background. If it stops early, add its own
+   output as the input and run it again: finished runs are kept. `TRIAL = True` tests the whole
+   notebook with one epoch per run.
+3. Download `object_search_final_2.zip`, unzip it into `artifacts/`, and open `demo.ipynb` or the demo
+   page:
 
    ```bash
    uv run --extra ml --with jupyter jupyter lab notebooks/demo.ipynb
    ```
 
    ```bash
-   uv run objsearch demo --index artifacts/final/index/best --checkpoints artifacts/final/checkpoints
+   uv run objsearch demo --index artifacts/final_2/index/best --checkpoints artifacts/final_2/checkpoints
    ```
 
 The notebook clones the `main` branch from GitHub. To try a branch before merging it, push it and put
@@ -202,12 +205,23 @@ replaced unless you pass `--overwrite`. Full training needs a GPU. Use either no
   background. Choose **GPU T4 x2**; the locked PyTorch version does not support the P100.
 - [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) on Colab, which saves to Google Drive.
 
-There are two recipes in `configs/train/`, each the same for both models. The **baseline**
+There are five recipes in `configs/train/`, each the same for both models. The **baseline**
 (`mobilevit_s.toml`, `deit_tiny.toml`) is used for the 8 main runs. The **modern** one
 (`*_modern.toml`) adds slower learning for earlier layers, averaged weights and stronger
 augmentation that never changes colors. `objsearch compare-recipes` chooses it only if both models
 improve on validation photos by more than seeds differ, and only if its attribute models and
 Team 16 models did not get worse.
+
+Three more each change one setting of the modern recipe. **weighted** makes mistakes on labels with
+few training photos cost more (1 / √photos). **adjusted** gives common classes a head start during
+training, so that rare ones must score higher by themselves (logit adjustment). **smooth** adds label
+smoothing to the attributes.
+Compare them with the recipe they were built from, for one task at a time:
+
+```bash
+uv run objsearch compare-recipes --checkpoints $R --dataset-version v2 --output artifacts/recipe.json \
+  --reference modern --candidate weighted smooth --task attributes
+```
 
 ### Evaluation, search and demo (steps S8–S12)
 
@@ -222,11 +236,13 @@ uv run objsearch predict photo.jpg --index artifacts/index --checkpoints $R
 uv run objsearch demo --index artifacts/index --checkpoints $R    # http://127.0.0.1:8000
 ```
 
-- `analyze` writes `summary.md` and `summary.json` with accuracy and F1 per model and dataset, F1 per
-  class, common mistakes, object-level results, how models trained on Team 16 and on all teams do on
-  each other's photos, seeds, McNemar's test, calibration and CPU time. It also draws the figures
-  (scores, hardest classes, confusion matrix or mistakes, reliability, t-SNE). It will not score the
-  same folder twice without `--overwrite`, because test photos are meant to be scored once.
+- `analyze` writes `summary.md` and `summary.json` with accuracy and F1 per model and dataset, F1
+  per class, common mistakes, object-level results, how models trained on Team 16 and on all teams
+  do on each other's photos, seeds, McNemar's test, calibration and CPU time. It also draws the
+  figures (scores, hardest classes, confusion matrix or mistakes, reliability, t-SNE, Grad-CAM
+  heatmaps). It groups the classes by their number of training photos and shows what both models
+  score together. It will not score the same folder twice without `--overwrite`, because test photos
+  are meant to be scored once.
 - **Search** reads the object, color and material from the text (`navy mug` = blue cup) and multiplies
   the models' probabilities. A text without a known object goes to CLIP, which needs its weights (see
   above); without them, or with `build-index --no-clip`, only known objects can be searched.

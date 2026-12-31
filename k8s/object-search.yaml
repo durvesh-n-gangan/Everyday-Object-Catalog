@@ -1,0 +1,55 @@
+# Runs the object search app on the Kubernetes of Docker Desktop. docker/README.md explains the steps.
+# It needs the image object-search:latest on this computer and the secret object-search-key.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: object-search
+spec:
+  replicas: 2 # how many copies to keep running
+  selector:
+    matchLabels:
+      app: object-search
+  template:
+    metadata:
+      labels:
+        app: object-search
+    spec:
+      containers:
+        - name: api
+          image: object-search:latest
+          imagePullPolicy: Never # use the image on this computer, do not download one
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: object-search-key # holds OBJSEARCH_API_KEY
+          # A copy gets requests only once its models are loaded.
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8000
+            periodSeconds: 3
+          # A copy that stops answering is restarted.
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              memory: 700Mi
+            limits:
+              memory: 2Gi
+---
+# One fixed address in front of all the copies.
+apiVersion: v1
+kind: Service
+metadata:
+  name: object-search
+spec:
+  selector:
+    app: object-search
+  ports:
+    - port: 8000

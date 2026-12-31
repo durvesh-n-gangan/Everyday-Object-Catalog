@@ -136,6 +136,50 @@ docker run --rm -p 127.0.0.1:8000:8000 -e OBJSEARCH_API_KEY ghcr.io/durvesh-n-ga
 
 Docker downloads the image the first time.
 
+## 7. Run it on Kubernetes (optional)
+
+Docker runs one container when told to. Kubernetes keeps a chosen number of copies running and replaces a
+copy that stops. [k8s/object-search.yaml](../k8s/object-search.yaml) asks for two copies (**pods**) and one
+address in front of them (a **service**).
+
+In Docker Desktop, open Settings > Kubernetes, turn on "Enable Kubernetes", choose Kubeadm and apply. The
+image from step 2 must be on this computer. Make a key and store it in the cluster as a **secret**, once:
+
+```bash
+kubectl create secret generic object-search-key --from-literal=OBJSEARCH_API_KEY="$(openssl rand -hex 16)"
+```
+
+Start the app and list its pods. Both should show `1/1` after a few seconds:
+
+```bash
+kubectl apply -f k8s/object-search.yaml
+```
+
+```bash
+kubectl get pods
+```
+
+Show the key, open the connection and go to http://127.0.0.1:8000/ui. Ctrl+C closes the connection; the app
+keeps running:
+
+```bash
+kubectl get secret object-search-key -o jsonpath='{.data.OBJSEARCH_API_KEY}' | base64 -d; echo
+```
+
+```bash
+kubectl port-forward service/object-search 8000:8000
+```
+
+| Command | What it does |
+|---|---|
+| `kubectl delete pod NAME` | deletes one copy; a new one takes its place |
+| `kubectl scale deployment/object-search --replicas=3` | runs three copies (about 600 MB of memory each) |
+| `kubectl logs deployment/object-search` | shows what one copy printed |
+| `kubectl rollout restart deployment/object-search` | starts new copies, for example after building a new image |
+| `kubectl delete -f k8s/object-search.yaml` | stops the app; the key stays |
+
+Each copy counts the rate limit on its own.
+
 ## Useful commands
 
 | Command | What it does |

@@ -20,11 +20,12 @@ ARG IMAGES=images
 ARG CHECKPOINTS=artifacts/final_2/checkpoints
 ARG INDEX=artifacts/final_2/index/best
 ARG WEIGHTS=artifacts/weights
-COPY ${IMAGES} images
-COPY ${CHECKPOINTS} models
-COPY ${INDEX} index
-COPY ${WEIGHTS} artifacts/weights
 RUN useradd --create-home --uid 10001 app
+# COPY keeps each file's permissions, and some weights are readable only by their owner.
+COPY --chown=app:app ${IMAGES} images
+COPY --chown=app:app ${CHECKPOINTS} models
+COPY --chown=app:app ${INDEX} index
+COPY --chown=app:app ${WEIGHTS} artifacts/weights
 USER app
 EXPOSE 8000
 HEALTHCHECK --start-period=60s --interval=30s --timeout=5s CMD ["python", "-c", \

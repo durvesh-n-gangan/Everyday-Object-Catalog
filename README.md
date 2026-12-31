@@ -340,6 +340,7 @@ docker run --rm -p 127.0.0.1:8000:8000 -e OBJSEARCH_API_KEY object-search
 
 The page asks for the key at the first search. The image contains the class photos, so do not push it to
 a public registry. GitHub builds and tries the image with tiny models on every push.
+[docker/README.md](docker/README.md) explains every step, including pushing the image to GitHub.
 
 ### Checking a Colab runtime against the lockfile
 

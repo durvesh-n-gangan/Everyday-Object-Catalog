@@ -54,6 +54,9 @@ jobs:
           mkdir -p artifacts
           docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/artifacts:/app/artifacts" \
             object-search-runtime python tests/smoke_models.py artifacts/smoke
+          # Real weights can be readable only by their owner, so the test files are too.
+          sudo chown -R "$USER" artifacts
+          chmod -R go-rwx artifacts
 
       - name: Build the image
         run: |
